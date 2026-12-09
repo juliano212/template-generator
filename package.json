@@ -1,0 +1,30 @@
+{
+  "name": "gerador-de-sites",
+  "version": "1.0.0",
+  "description": "Gerador de sites por nicho: preencha, veja o preview e baixe um .zip pronto para publicar na Cloudflare",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/juliano212/template-generator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/juliano212/template-generator/issues"
+  },
+  "homepage": "https://github.com/juliano212/template-generator#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2"
+  },
+  "type": "module",
+  "private": true
+}
