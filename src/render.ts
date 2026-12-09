@@ -180,10 +180,13 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
     testimonials: () =>
       `<section class="sec"><div class="wrap">${head(S.testimonials, arrows('quotes'))}</div><div class="quotes" id="quotes" tabindex="0">${S.testimonials.items
         .map(
-          (t) =>
-            `<figure class="quote"><blockquote>${esc(t.text)}</blockquote><figcaption><span class="avatar">${
+          (t) => {
+            const n = Math.round(Number(String(t.value || '').replace(',', '.')));
+            const stars = n >= 1 && n <= 5 ? `<div class="stars" role="img" aria-label="${n} de 5 estrelas">${icon('star', 15).repeat(n)}</div>` : '';
+            return `<figure class="quote">${stars}<blockquote>${esc(t.text)}</blockquote><figcaption><span class="avatar">${
               t.image ? `<img src="${img(t.image)}" alt="">` : esc(initials(t.name || '?'))
-            }</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role)}</small></span></figcaption></figure>`,
+            }</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role)}</small></span></figcaption></figure>`;
+          },
         )
         .join('')}</div></section>`,
 

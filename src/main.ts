@@ -181,6 +181,7 @@ const SECTIONS: Record<SectionId, SectionDef> = {
       { key: 'name', label: 'Nome' },
       { key: 'role', label: 'Descrição (ex: cliente há 2 anos)' },
       { key: 'text', label: 'Depoimento', type: 'textarea' },
+      { key: 'value', label: 'Estrelas, de 1 a 5 (opcional: só a nota que o cliente deu)', placeholder: '5' },
       { key: 'image', label: 'Foto (opcional)', type: 'image' },
     ],
   },
