@@ -364,13 +364,14 @@ app.innerHTML = `
     <div class="stage-bar">
       <div class="devices" id="devices"></div>
       <span class="url">${icon('shield', 14)}<em id="url"></em></span>
-      <button class="btn ghost sm" data-action="open-tab">Abrir em nova aba ↗</button>
+      <button class="btn ghost sm" data-action="open-tab" ${(window as any).claude ? 'hidden' : ''}>Abrir em nova aba ↗</button>
     </div>
     <div class="frame-wrap"><iframe id="preview" title="Pré-visualização"></iframe></div>
   </section>
 </div>
 <div class="icon-pop" id="icon-pop" hidden></div>
 <dialog id="tutorial-dlg"></dialog>
+<dialog id="ask-dlg" class="ask"><p id="ask-msg"></p><div class="dlg-foot"><button class="btn ghost" value="no">Cancelar</button><button class="btn primary" value="yes">Continuar</button></div></dialog>
 <div class="toasts" id="toasts"></div>`;
 
 const panel = document.getElementById('panel') as HTMLFormElement;
@@ -495,7 +496,7 @@ document.addEventListener('click', async (e) => {
     case 'niche': {
       const id = btn.dataset.value as NicheId;
       if (id === config.niche) break;
-      if (!confirm('Trocar o nicho vai substituir textos, cores e seções pelo modelo do novo nicho.\nSeus dados de contato e logo serão mantidos. Continuar?')) break;
+      if (!(await ask('Trocar o nicho vai substituir textos, cores e seções pelo modelo do novo nicho.\nSeus dados de contato e logo serão mantidos. Continuar?'))) break;
       const next = preset(id);
       next.contact = config.contact;
       next.brand.logo = config.brand.logo;
@@ -519,7 +520,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'remove': {
-      if (!confirm('Remover este item?')) break;
+      if (!(await ask('Remover este item?'))) break;
       (getPath(path) as unknown[]).splice(idx, 1);
       changed(true);
       break;
@@ -563,11 +564,11 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'save-json':
-      downloadBlob(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }), `${slugify(config.brand.name)}-projeto.json`);
-      toast('Projeto salvo. Use “Abrir projeto” para continuar editando depois.');
+      if (await downloadBlob(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }), `${slugify(config.brand.name)}-projeto.json`))
+        toast('Projeto salvo. Use “Abrir projeto” para continuar editando depois.');
       break;
     case 'reset':
-      if (!confirm('Recomeçar com o modelo do nicho? Tudo que você editou será perdido (salve o projeto antes, se quiser).')) break;
+      if (!(await ask('Recomeçar com o modelo do nicho? Tudo que você editou será perdido (salve o projeto antes, se quiser).'))) break;
       config = preset(config.niche);
       changed(true);
       break;
@@ -580,8 +581,7 @@ document.addEventListener('click', async (e) => {
       btn.setAttribute('disabled', '');
       try {
         const { blob, filename, slug } = await buildZip(config);
-        downloadBlob(blob, filename);
-        openTutorial(slug, true);
+        if (await downloadBlob(blob, filename)) openTutorial(slug, true);
       } catch (err) {
         console.error(err);
         toast('Erro ao gerar o .zip. Tente novamente.', 'warn');
@@ -632,7 +632,21 @@ function openTutorial(slug: string, afterDownload: boolean) {
 }
 
 // ---------- Helpers ----------
-function downloadBlob(blob: Blob, name: string) {
+/** Dentro do Claude (artifact) usa a capacidade de downloads; fora dele, um link normal. */
+async function downloadBlob(blob: Blob, name: string): Promise<boolean> {
+  const cl = (window as any).claude;
+  if (cl?.use) {
+    const dl = await cl.use('downloads').catch(() => null);
+    if (dl) {
+      try {
+        await dl.save({ filename: name, data: blob });
+        return true;
+      } catch (err: any) {
+        if (err?.code !== 'declined') toast('Não foi possível baixar aqui. Rode o gerador no seu computador (npm run dev).', 'warn');
+        return false;
+      }
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -641,6 +655,22 @@ function downloadBlob(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+
+/** Confirmação própria (confirm() nativo é bloqueado em alguns ambientes). */
+function ask(msg: string): Promise<boolean> {
+  const dlg = document.getElementById('ask-dlg') as HTMLDialogElement;
+  document.getElementById('ask-msg')!.textContent = msg;
+  return new Promise((resolve) => {
+    const done = (v: boolean) => {
+      dlg.close();
+      resolve(v);
+    };
+    dlg.querySelectorAll('button').forEach((b) => (b.onclick = () => done(b.value === 'yes')));
+    dlg.oncancel = () => resolve(false);
+    dlg.showModal();
+  });
 }
 
 function readImage(file: File, max: number, keepAlpha: boolean): Promise<string> {

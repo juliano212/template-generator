@@ -140,3 +140,6 @@ dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
   .niches{order:3;flex-basis:100%}
   .url{display:none}
 }
+dialog.ask{width:min(440px,92vw);padding:24px 24px 0}
+.ask p{margin:0;white-space:pre-line;font-size:15px}
+.ask .dlg-foot{padding:20px 0 22px}
