@@ -9,6 +9,10 @@ const s = (p: Partial<Section> & { items?: Section['items'] }): Section => ({
   ...p,
 });
 
+/** Depoimentos nunca vêm prontos: o dono cola avaliações reais dos clientes. */
+export const REVIEW_PLACEHOLDER = 'Cole aqui uma avaliação real de um cliente (do Google, Instagram ou WhatsApp), com a autorização dele.';
+const REVIEW_SLOTS = () => [1, 2, 3].map(() => ({ name: 'Nome do cliente', role: 'Cliente', text: REVIEW_PLACEHOLDER }));
+
 const baseContact = {
   whatsapp: '(11) 99999-9999',
   whatsappMessage: 'Olá! Vi o site e gostaria de mais informações.',
@@ -50,11 +54,12 @@ const barbearia: Builder = () => ({
   theme: { primary: '#f5a524', secondary: '#e5484d', background: '#000000', font: 'moderna', radius: 18, glow: true },
   sections: {
     stats: s({
+      enabled: false,
       items: [
-        { value: '12', label: 'anos de experiência' },
-        { value: '8.500+', label: 'clientes atendidos' },
-        { value: '4.9', label: 'nota no Google' },
-        { value: '6', label: 'barbeiros especialistas' },
+        { value: '00', label: 'anos de experiência' },
+        { value: '000', label: 'clientes atendidos' },
+        { value: '00', label: 'nota no Google' },
+        { value: '000', label: 'barbeiros especialistas' },
       ],
     }),
     about: s({
@@ -62,7 +67,7 @@ const barbearia: Builder = () => ({
       title: 'Mais que um corte: um ritual',
       subtitle:
         'Nascemos da paixão pela barbearia tradicional. Aqui cada cliente é recebido com atenção, café ou cerveja, e sai com o visual que combina com quem ele é.',
-      items: [{ text: 'Profissionais certificados' }, { text: 'Produtos premium' }, { text: 'Ambiente climatizado' }],
+      items: [{ text: 'Atendimento com hora marcada' }, { text: 'Produtos premium' }, { text: 'Ambiente climatizado' }],
     }),
     services: s({
       eyebrow: 'Serviços',
@@ -85,7 +90,7 @@ const barbearia: Builder = () => ({
         { icon: 'crown', title: 'Experiência premium', text: 'Do café à finalização, cada detalhe pensado pra você sair renovado.' },
         { icon: 'calendar', title: 'Agendamento fácil', text: 'Marque pelo WhatsApp em segundos.' },
         { icon: 'clock', title: 'Pontualidade', text: 'Seu horário é respeitado.' },
-        { icon: 'award', title: 'Barbeiros premiados', text: 'Equipe em constante atualização.' },
+        { icon: 'award', title: 'Equipe experiente', text: 'Barbeiros que dominam do clássico ao moderno.' },
         { icon: 'coffee', title: 'Café e cerveja', text: 'Cortesia enquanto você espera.' },
       ],
     }),
@@ -105,13 +110,10 @@ const barbearia: Builder = () => ({
       ],
     }),
     testimonials: s({
+      enabled: false,
       eyebrow: 'Depoimentos',
       title: 'Quem senta na cadeira, volta',
-      items: [
-        { name: 'Rafael M.', role: 'Cliente há 3 anos', text: 'Melhor degradê da cidade. Atendimento impecável e ambiente top.' },
-        { name: 'Lucas A.', role: 'Cliente', text: 'Barba na toalha quente é outro nível. Virei cliente fiel.' },
-        { name: 'Diego S.', role: 'Cliente', text: 'Pontuais, caprichosos e com uma cerveja gelada. Recomendo demais.' },
-      ],
+      items: REVIEW_SLOTS(),
     }),
     pricing: s({
       eyebrow: 'Clube de assinatura',
@@ -157,11 +159,12 @@ const hospedagem: Builder = () => ({
   theme: { primary: '#38bdf8', secondary: '#a78bfa', background: '#03060b', font: 'elegante', radius: 22, glow: true },
   sections: {
     stats: s({
+      enabled: false,
       items: [
-        { value: '4.97', label: 'avaliação dos hóspedes' },
-        { value: '50m', label: 'da praia' },
-        { value: '1.200+', label: 'estadias' },
-        { value: 'Superhost', label: 'há 5 anos' },
+        { value: '00', label: 'nota dos hóspedes' },
+        { value: '000', label: 'metros da praia' },
+        { value: '00', label: 'estadias' },
+        { value: '000', label: 'avaliações de hóspedes' },
       ],
     }),
     about: s({
@@ -207,13 +210,10 @@ const hospedagem: Builder = () => ({
       ],
     }),
     testimonials: s({
+      enabled: false,
       eyebrow: 'Hóspedes',
       title: 'O que dizem sobre nós',
-      items: [
-        { name: 'Mariana e Paulo', role: 'Hospedaram em março', text: 'Lugar lindo, limpíssimo e o café da manhã é um espetáculo. Voltaremos!' },
-        { name: 'Ana C.', role: 'Viagem em família', text: 'As crianças amaram a piscina. Anfitriões super atenciosos.' },
-        { name: 'Thiago R.', role: 'Trabalho remoto', text: 'Internet ótima e silêncio total. Melhor home office da minha vida.' },
-      ],
+      items: REVIEW_SLOTS(),
     }),
     pricing: s({ enabled: false, eyebrow: 'Pacotes', title: 'Pacotes especiais', items: [] }),
     faq: s({
@@ -251,11 +251,12 @@ const marmoraria: Builder = () => ({
   theme: { primary: '#d4b483', secondary: '#9aa5b1', background: '#060606', font: 'classica', radius: 10, glow: true },
   sections: {
     stats: s({
+      enabled: false,
       items: [
-        { value: '20+', label: 'anos no mercado' },
-        { value: '3.000+', label: 'projetos entregues' },
-        { value: '60+', label: 'tipos de pedra' },
-        { value: '5 anos', label: 'de garantia' },
+        { value: '00', label: 'anos no mercado' },
+        { value: '000', label: 'projetos entregues' },
+        { value: '00', label: 'tipos de pedra' },
+        { value: '000', label: 'de garantia' },
       ],
     }),
     about: s({
@@ -305,13 +306,10 @@ const marmoraria: Builder = () => ({
       ],
     }),
     testimonials: s({
+      enabled: false,
       eyebrow: 'Clientes',
       title: 'Quem fez, recomenda',
-      items: [
-        { name: 'Arq. Juliana P.', role: 'Arquiteta', text: 'Parceiros em todos os meus projetos. Acabamento perfeito e prazo cumprido.' },
-        { name: 'Roberto L.', role: 'Cliente residencial', text: 'Minha cozinha ficou linda. Atendimento muito profissional.' },
-        { name: 'Construtora Alfa', role: 'Parceira', text: 'Fornecedor de confiança para nossas obras há mais de 10 anos.' },
-      ],
+      items: REVIEW_SLOTS(),
     }),
     pricing: s({ enabled: false, eyebrow: '', title: 'Tabela', items: [] }),
     faq: s({
@@ -348,11 +346,12 @@ const restaurante: Builder = () => ({
   theme: { primary: '#ff6b35', secondary: '#c2185b', background: '#070403', font: 'elegante', radius: 16, glow: true },
   sections: {
     stats: s({
+      enabled: false,
       items: [
-        { value: '4.8', label: 'no Google' },
-        { value: '120+', label: 'rótulos de vinho' },
-        { value: '15', label: 'anos de história' },
-        { value: '200', label: 'lugares' },
+        { value: '00', label: 'nota no Google' },
+        { value: '000', label: 'rótulos de vinho' },
+        { value: '00', label: 'anos de história' },
+        { value: '000', label: 'lugares' },
       ],
     }),
     about: s({
@@ -360,7 +359,7 @@ const restaurante: Builder = () => ({
       title: 'Fogo, tempo e bons ingredientes',
       subtitle:
         'Começamos como uma pequena parrilla de família e hoje recebemos quem gosta de comer bem sem pressa. Ingredientes frescos, receitas autorais e serviço caloroso.',
-      items: [{ text: 'Ingredientes locais' }, { text: 'Chef premiado' }, { text: 'Ambiente acolhedor' }],
+      items: [{ text: 'Ingredientes locais' }, { text: 'Receitas autorais' }, { text: 'Ambiente acolhedor' }],
     }),
     services: s({
       eyebrow: 'Cardápio',
@@ -393,13 +392,10 @@ const restaurante: Builder = () => ({
     }),
     steps: s({ enabled: false, eyebrow: 'Reservas', title: 'Como reservar', items: [] }),
     testimonials: s({
+      enabled: false,
       eyebrow: 'Avaliações',
       title: 'Quem provou, aprovou',
-      items: [
-        { name: 'Fernanda L.', role: 'Jantar de aniversário', text: 'Comida maravilhosa e atendimento impecável. Noite perfeita!' },
-        { name: 'Marcos T.', role: 'Cliente frequente', text: 'O melhor ancho que já comi. A carta de vinhos é excelente.' },
-        { name: 'Patrícia G.', role: 'Almoço em família', text: 'Ambiente lindo e as crianças adoraram o espaço kids.' },
-      ],
+      items: REVIEW_SLOTS(),
     }),
     pricing: s({ enabled: false, eyebrow: '', title: 'Menus', items: [] }),
     faq: s({
@@ -436,11 +432,12 @@ const academia: Builder = () => ({
   theme: { primary: '#a3e635', secondary: '#22d3ee', background: '#000000', font: 'moderna', radius: 14, glow: true },
   sections: {
     stats: s({
+      enabled: false,
       items: [
-        { value: '2.000+', label: 'alunos ativos' },
-        { value: '1.500m²', label: 'de área de treino' },
-        { value: '30+', label: 'aulas por semana' },
-        { value: '18h', label: 'abertos por dia' },
+        { value: '00', label: 'alunos ativos' },
+        { value: '000', label: 'de área de treino' },
+        { value: '00', label: 'aulas por semana' },
+        { value: '000', label: 'abertos por dia' },
       ],
     }),
     about: s({
@@ -489,13 +486,10 @@ const academia: Builder = () => ({
       ],
     }),
     testimonials: s({
+      enabled: false,
       eyebrow: 'Resultados',
       title: 'Histórias de quem treina aqui',
-      items: [
-        { name: 'Carla F.', role: 'Aluna há 1 ano', text: 'Perdi 14kg com acompanhamento dos professores. Mudou minha vida!' },
-        { name: 'Bruno H.', role: 'Aluno', text: 'Melhor estrutura da região e ambiente muito motivador.' },
-        { name: 'Juliana R.', role: 'Aluna de cross', text: 'As aulas são viciantes. Turma incrível e professores atenciosos.' },
-      ],
+      items: REVIEW_SLOTS(),
     }),
     pricing: s({
       eyebrow: 'Planos',

@@ -181,7 +181,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
       `<section class="sec"><div class="wrap">${head(S.testimonials, arrows('quotes'))}</div><div class="quotes" id="quotes" tabindex="0">${S.testimonials.items
         .map(
           (t) =>
-            `<figure class="quote"><div class="stars" aria-label="5 estrelas">${icon('star', 15).repeat(5)}</div><blockquote>${esc(t.text)}</blockquote><figcaption><span class="avatar">${
+            `<figure class="quote"><blockquote>${esc(t.text)}</blockquote><figcaption><span class="avatar">${
               t.image ? `<img src="${img(t.image)}" alt="">` : esc(initials(t.name || '?'))
             }</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role)}</small></span></figcaption></figure>`,
         )

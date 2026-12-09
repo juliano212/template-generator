@@ -1,7 +1,7 @@
 import './app.css';
 import { buildZip } from './exportZip';
 import { icon, ICON_NAMES } from './icons';
-import { NICHES, preset, SECTION_ORDER } from './presets';
+import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './presets';
 import { esc, FONTS, renderSite, slugify } from './render';
 import { TUTORIAL_TIPS, tutorialSteps } from './tutorial';
 import type { NicheId, SectionId, SiteConfig } from './types';
@@ -114,7 +114,7 @@ const HEAD: Field[] = [
 ];
 
 const SECTIONS: Record<SectionId, SectionDef> = {
-  stats: { label: 'Números', head: [], itemLabel: 'número', max: 4, itemTitle: (it) => `${it.value} ${it.label}`, itemFields: [{ key: 'value', label: 'Número' }, { key: 'label', label: 'Descrição' }] },
+  stats: { label: 'Números', head: [], itemLabel: 'número', max: 4, note: 'Vem desligada. Ligue só com números reais do negócio (anos de mercado, clientes, nota no Google).', itemTitle: (it) => `${it.value} ${it.label}`, itemFields: [{ key: 'value', label: 'Número' }, { key: 'label', label: 'Descrição' }] },
   about: {
     label: 'Sobre',
     head: [...HEAD, { key: 'image', label: 'Imagem (se vazio, usa a imagem de capa)', type: 'image' }],
@@ -176,7 +176,7 @@ const SECTIONS: Record<SectionId, SectionDef> = {
     head: HEAD,
     itemLabel: 'depoimento',
     itemTitle: (it) => it.name,
-    note: '⚠️ Os depoimentos de exemplo são fictícios. Troque por avaliações reais dos seus clientes.',
+    note: 'Vem desligada e sem depoimentos prontos. Cole avaliações reais (Google, Instagram, WhatsApp), com autorização do cliente, e depois ligue a seção.',
     itemFields: [
       { key: 'name', label: 'Nome' },
       { key: 'role', label: 'Descrição (ex: cliente há 2 anos)' },
@@ -226,7 +226,7 @@ const EMPTY_ITEM: Partial<Record<SectionId, object>> = {
   features: { icon: 'sparkles', title: 'Novo diferencial', text: 'Descreva o diferencial.' },
   gallery: { title: '' },
   steps: { icon: 'check', title: 'Novo passo', text: 'Descrição.' },
-  testimonials: { name: 'Nome do cliente', role: 'Cliente', text: 'Depoimento.' },
+  testimonials: { name: 'Nome do cliente', role: 'Cliente', text: REVIEW_PLACEHOLDER },
   pricing: { name: 'Novo plano', price: 'R$ 0', period: '/mês', features: 'Benefício 1\nBenefício 2' },
   faq: { q: 'Nova pergunta?', a: 'Resposta.' },
 };
@@ -577,6 +577,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'download': {
+      if (!(await checkNoSampleContent())) break;
       btn.setAttribute('disabled', '');
       try {
         const { blob, filename, slug } = await buildZip(config);
@@ -654,6 +655,31 @@ async function downloadBlob(blob: Blob, name: string): Promise<boolean> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+
+// Nomes dos depoimentos de exemplo das primeiras versões (podem estar em projetos salvos)
+const OLD_SAMPLE_NAMES = ['Rafael M.', 'Lucas A.', 'Diego S.', 'Mariana e Paulo', 'Ana C.', 'Thiago R.', 'Arq. Juliana P.', 'Roberto L.', 'Construtora Alfa', 'Fernanda L.', 'Marcos T.', 'Patrícia G.', 'Carla F.', 'Bruno H.', 'Juliana R.'];
+
+/** Impede que depoimentos ou números de exemplo saiam no site publicado. */
+async function checkNoSampleContent(): Promise<boolean> {
+  const t = config.sections.testimonials;
+  const fakeReviews = t.enabled && t.items.some((i) => i.text === REVIEW_PLACEHOLDER || i.name === 'Nome do cliente' || OLD_SAMPLE_NAMES.includes(i.name || ''));
+  const st = config.sections.stats;
+  const fakeStats = st.enabled && st.items.some((i) => /^0+\+?$/.test((i.value || '').trim()));
+  if (!fakeReviews && !fakeStats) return true;
+  const what = [fakeReviews && 'depoimentos de exemplo', fakeStats && 'números de exemplo (00)'].filter(Boolean).join(' e ');
+  if (!(await ask(`O site ainda tem ${what}. Avaliações e números precisam ser reais.\n\nDesligar essas seções e baixar assim mesmo?`))) {
+    tab = 'secoes';
+    if (fakeReviews) openSections.add('testimonials');
+    if (fakeStats) openSections.add('stats');
+    renderTop();
+    renderPanel();
+    return false;
+  }
+  if (fakeReviews) t.enabled = false;
+  if (fakeStats) st.enabled = false;
+  changed(true);
   return true;
 }
 
