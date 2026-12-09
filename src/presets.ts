@@ -47,7 +47,7 @@ const barbearia: Builder = () => ({
     metaDescription: 'Barbearia premium: cortes, barba e tratamentos masculinos. Agende pelo WhatsApp.',
   },
   contact: { ...baseContact, hours: 'Ter a Sáb 9h–20h' },
-  theme: { primary: '#f5a524', secondary: '#e5484d', background: '#0b0a09', font: 'impacto', radius: 18, glow: true },
+  theme: { primary: '#f5a524', secondary: '#e5484d', background: '#000000', font: 'moderna', radius: 18, glow: true },
   sections: {
     stats: s({
       items: [
@@ -154,7 +154,7 @@ const hospedagem: Builder = () => ({
     metaDescription: 'Hospedagem à beira-mar com café da manhã e piscina. Reserve direto pelo WhatsApp.',
   },
   contact: { ...baseContact, address: 'Rua da Praia, 120 - Ubatuba, SP', hours: 'Check-in 14h · Check-out 11h' },
-  theme: { primary: '#38bdf8', secondary: '#a78bfa', background: '#070b12', font: 'elegante', radius: 22, glow: true },
+  theme: { primary: '#38bdf8', secondary: '#a78bfa', background: '#03060b', font: 'elegante', radius: 22, glow: true },
   sections: {
     stats: s({
       items: [
@@ -248,7 +248,7 @@ const marmoraria: Builder = () => ({
     metaDescription: 'Marmoraria com bancadas, pias e revestimentos sob medida. Medição gratuita e instalação com garantia.',
   },
   contact: { ...baseContact, hours: 'Seg a Sex 8h–18h · Sáb 8h–12h' },
-  theme: { primary: '#d4b483', secondary: '#9aa5b1', background: '#0c0c0d', font: 'classica', radius: 10, glow: true },
+  theme: { primary: '#d4b483', secondary: '#9aa5b1', background: '#060606', font: 'classica', radius: 10, glow: true },
   sections: {
     stats: s({
       items: [
@@ -345,7 +345,7 @@ const restaurante: Builder = () => ({
     metaDescription: 'Restaurante com cortes na brasa, massas artesanais e carta de vinhos. Reserve pelo WhatsApp.',
   },
   contact: { ...baseContact, hours: 'Ter a Dom 12h–15h · 19h–23h30' },
-  theme: { primary: '#ff6b35', secondary: '#c2185b', background: '#0d0907', font: 'elegante', radius: 16, glow: true },
+  theme: { primary: '#ff6b35', secondary: '#c2185b', background: '#070403', font: 'elegante', radius: 16, glow: true },
   sections: {
     stats: s({
       items: [
@@ -433,7 +433,7 @@ const academia: Builder = () => ({
     metaDescription: 'Academia com musculação, funcional e lutas. Agende uma aula experimental grátis.',
   },
   contact: { ...baseContact, hours: 'Seg a Sex 5h–23h · Sáb e Dom 8h–18h' },
-  theme: { primary: '#a3e635', secondary: '#22d3ee', background: '#070908', font: 'impacto', radius: 14, glow: true },
+  theme: { primary: '#a3e635', secondary: '#22d3ee', background: '#000000', font: 'moderna', radius: 14, glow: true },
   sections: {
     stats: s({
       items: [
@@ -528,11 +528,11 @@ export function preset(id: NicheId): SiteConfig {
 }
 
 export const SECTION_ORDER: SectionId[] = [
+  'gallery',
   'stats',
   'about',
   'services',
   'features',
-  'gallery',
   'steps',
   'testimonials',
   'pricing',

@@ -140,12 +140,12 @@ const SECTIONS: Record<SectionId, SectionDef> = {
     head: HEAD,
     itemLabel: 'diferencial',
     itemTitle: (it) => it.title,
-    note: 'O 1º item aparece grande, com imagem de fundo. O ideal são 5 itens.',
+    note: 'Aparece como abas: ao clicar em um diferencial, a imagem ao lado troca. Sem imagem própria, usa as fotos da galeria.',
     itemFields: [
       { key: 'icon', label: 'Ícone', type: 'icon' },
       { key: 'title', label: 'Título' },
       { key: 'text', label: 'Texto', type: 'textarea' },
-      { key: 'image', label: 'Imagem (só para o 1º item)', type: 'image' },
+      { key: 'image', label: 'Imagem', type: 'image' },
     ],
   },
   gallery: {
@@ -153,7 +153,7 @@ const SECTIONS: Record<SectionId, SectionDef> = {
     head: HEAD,
     itemLabel: 'foto',
     itemTitle: (it, i) => it.title || `Foto ${i + 1}`,
-    note: 'As fotos da galeria também aparecem na vitrine animada logo abaixo do topo do site.',
+    note: 'A galeria aparece como um carrossel grande logo abaixo do topo. Fotos na horizontal ficam melhores.',
     itemFields: [
       { key: 'image', label: 'Foto', type: 'image' },
       { key: 'title', label: 'Legenda' },
@@ -243,11 +243,10 @@ function panelHtml(): string {
       <div class="group"><h4>Topo do site (hero)</h4>
         ${field(b + 'eyebrow', { key: 'eyebrow', label: 'Frase curta acima do título' })}
         ${field(b + 'headline', { key: 'headline', label: 'Título principal' })}
-        ${field(b + 'highlight', { key: 'highlight', label: 'Trecho do título em destaque (gradiente)', hint: 'Copie aqui exatamente uma parte do título principal.' })}
         ${field(b + 'subheadline', { key: 'subheadline', label: 'Texto de apoio', type: 'textarea' })}
         <div class="two">${field(b + 'ctaPrimary', { key: 'ctaPrimary', label: 'Botão principal' })}${field(b + 'ctaSecondary', { key: 'ctaSecondary', label: 'Botão secundário' })}</div>
         ${field(b + 'heroImage', { key: 'heroImage', label: 'Imagem de fundo do topo (opcional)', type: 'image' })}
-        ${field(b + 'marquee', { key: 'marquee', label: 'Faixa animada (separe por vírgula)', type: 'textarea' })}
+        ${field(b + 'marquee', { key: 'marquee', label: 'Destaques rápidos abaixo do topo (separe por vírgula)', type: 'textarea' })}
       </div>
       <div class="group"><h4>Google / redes sociais</h4>
         ${field(b + 'metaDescription', { key: 'metaDescription', label: 'Descrição do site (aparece no Google)', type: 'textarea' })}
@@ -276,7 +275,7 @@ function panelHtml(): string {
       </div>
       <div class="group"><h4>Cores</h4>
         ${field(t + 'primary', { key: 'primary', label: 'Cor principal', type: 'color' })}
-        ${field(t + 'secondary', { key: 'secondary', label: 'Cor secundária (gradiente)', type: 'color' })}
+        ${field(t + 'secondary', { key: 'secondary', label: 'Cor secundária (luzes nas imagens sem foto)', type: 'color' })}
         ${field(t + 'background', { key: 'background', label: 'Fundo (use tons bem escuros)', type: 'color' })}
       </div>
       <div class="group"><h4>Tipografia e forma</h4>
@@ -284,7 +283,7 @@ function panelHtml(): string {
           .map(([k, f]) => `<option value="${k}" ${config.theme.font === k ? 'selected' : ''}>${f.label}</option>`)
           .join('')}</select></label>
         ${field(t + 'radius', { key: 'radius', label: 'Arredondamento dos cantos', type: 'number' })}
-        ${field(t + 'glow', { key: 'glow', label: 'Brilhos animados de fundo', type: 'checkbox' })}
+        ${field(t + 'glow', { key: 'glow', label: 'Zoom lento na imagem do topo', type: 'checkbox' })}
       </div>`;
   }
   if (tab === 'contato') {

@@ -4,12 +4,20 @@ import type { FontPair, Item, SiteConfig } from './types';
 import { SITE_CSS } from './siteStyles';
 import { SITE_JS } from './siteScript';
 
-export const FONTS: Record<FontPair, { label: string; display: string; body: string; google: string; upper?: boolean }> = {
-  moderna: { label: 'Moderna (Space Grotesk)', display: "'Space Grotesk'", body: "'Inter'", google: 'family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600' },
-  elegante: { label: 'Elegante (Playfair)', display: "'Playfair Display'", body: "'Inter'", google: 'family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600' },
-  impacto: { label: 'Impacto (Anton)', display: "'Anton'", body: "'Inter'", google: 'family=Anton&family=Inter:wght@400;500;600', upper: true },
-  classica: { label: 'Clássica (Cormorant)', display: "'Cormorant Garamond'", body: "'Manrope'", google: 'family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600' },
-  tech: { label: 'Tech (Sora)', display: "'Sora'", body: "'Inter'", google: 'family=Sora:wght@500;600;700&family=Inter:wght@400;500;600' },
+export const FONTS: Record<FontPair, { label: string; display: string; body: string; google: string; upper?: boolean; stretch?: string; weight: number }> = {
+  moderna: {
+    label: 'Expandida (Archivo) · estilo vitrine',
+    display: "'Archivo'",
+    body: "'Archivo'",
+    google: 'family=Archivo:wdth,wght@62..125,400..900',
+    upper: true,
+    stretch: '125%',
+    weight: 800,
+  },
+  elegante: { label: 'Elegante (Instrument Serif)', display: "'Instrument Serif'", body: "'Instrument Sans'", google: 'family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600', weight: 400 },
+  impacto: { label: 'Impacto (Anton)', display: "'Anton'", body: "'Archivo'", google: 'family=Anton&family=Archivo:wght@400;500;600', upper: true, weight: 400 },
+  classica: { label: 'Clássica (Cormorant)', display: "'Cormorant Garamond'", body: "'Manrope'", google: 'family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600', weight: 500 },
+  tech: { label: 'Geométrica (Sora)', display: "'Sora'", body: "'Sora'", google: 'family=Sora:wght@300;400;600;700', weight: 600 },
 };
 
 export const esc = (v: unknown) =>
@@ -66,205 +74,184 @@ export interface RenderedSite {
   html: string;
   css: string;
   js: string;
-  favicon: string; // conteúdo SVG do favicon (quando não há logo)
+  favicon: string;
 }
+
+const NICHE_ICON: Record<string, string> = { barbearia: 'scissors', hospedagem: 'home', marmoraria: 'gem', restaurante: 'utensils', academia: 'dumbbell' };
 
 export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
   const S = c.sections;
   const font = FONTS[c.theme.font] || FONTS.moderna;
-  const onPrimary = luminance(c.theme.primary) > 0.45 ? '#0b0b0c' : '#ffffff';
+  const onPrimary = luminance(c.theme.primary) > 0.45 ? '#000000' : '#ffffff';
   const wa = whatsappLink(c.contact.whatsapp, c.contact.whatsappMessage);
-  const ctaHref = wa || (c.contact.phone ? `tel:${c.contact.phone.replace(/[^\d+]/g, '')}` : '#contato');
-  const ctaAttrs = wa ? ' target="_blank" rel="noopener"' : '';
+  const tel = c.contact.phone ? `tel:${c.contact.phone.replace(/[^\d+]/g, '')}` : '';
+  const ctaHref = wa || tel || '#contato';
+  const ext = (h: string) => (h.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
+  const ctaAttrs = ext(ctaHref);
   const name = esc(c.brand.name);
+  const nIcon = NICHE_ICON[c.niche];
   const img = (src: string | undefined) => (src ? esc(opt.asset(src)) : '');
 
-  const ph = (i: number, ico: string | undefined, label = '') =>
-    `<div class="ph" style="--r:${(i * 67) % 360}deg;--x:${20 + ((i * 37) % 60)}%;--y:${15 + ((i * 53) % 70)}%">${icon(ico, 40)}${label ? `<span>${esc(label)}</span>` : ''}</div>`;
-  const media = (src: string | undefined, i: number, ico?: string, label = '', alt = '') =>
-    src ? `<img src="${img(src)}" alt="${esc(alt || label)}" loading="lazy">` : ph(i, ico, label);
+  // Fotos disponíveis (galeria primeiro), usadas como reserva onde faltar imagem
+  const photos = [c.brand.heroImage, ...S.gallery.items.map((g) => g.image), S.about.image].filter(Boolean) as string[];
+  const pick = (i: number) => (photos.length ? photos[i % photos.length] : '');
 
-  const head = (sec: { eyebrow: string; title: string; subtitle: string }, center = true) =>
-    `<div class="sec-head${center ? ' center' : ''} reveal">${sec.eyebrow ? `<span class="eyebrow">${esc(sec.eyebrow)}</span>` : ''}<h2>${esc(sec.title)}</h2>${sec.subtitle ? `<p>${esc(sec.subtitle)}</p>` : ''}</div>`;
+  const ph = (i: number, ico?: string) =>
+    `<div class="ph" style="--x:${18 + ((i * 41) % 64)}%;--y:${20 + ((i * 29) % 55)}%">${icon(ico || nIcon, 44)}</div>`;
+  const media = (src: string | undefined, i: number, alt = '', ico?: string, eager = false) =>
+    src ? `<img src="${img(src)}" alt="${esc(alt)}"${eager ? '' : ' loading="lazy"'}>` : ph(i, ico);
 
-  // Headline com trecho em gradiente
-  const hl = c.brand.headline;
-  const hi = c.brand.highlight && hl.includes(c.brand.highlight) ? c.brand.highlight : '';
-  const headline = hi
-    ? esc(hl.slice(0, hl.indexOf(hi))) + `<span class="grad">${esc(hi)}</span>` + esc(hl.slice(hl.indexOf(hi) + hi.length))
-    : esc(hl);
+  const head = (sec: { title: string; subtitle: string }, extra = '') =>
+    `<header class="head">${extra}<h2>${esc(sec.title)}</h2>${sec.subtitle ? `<p>${esc(sec.subtitle)}</p>` : ''}</header>`;
 
-  const logo = c.brand.logo
-    ? `<img class="logo-img" src="${img(c.brand.logo)}" alt="${name}">`
-    : `<span class="mono">${esc(initials(c.brand.name))}</span>`;
+  const logo = c.brand.logo ? `<img class="logo-img" src="${img(c.brand.logo)}" alt="${name}">` : `<span class="mono">${esc(initials(c.brand.name))}</span>`;
 
-  const nicheIcon: Record<string, string> = { barbearia: 'scissors', hospedagem: 'home', marmoraria: 'gem', restaurante: 'utensils', academia: 'dumbbell' };
-  const nIcon = nicheIcon[c.niche];
-
-  const navMap: [string, string, boolean][] = [
+  const navItems: [string, string, boolean][] = [
     ['servicos', S.services.eyebrow || 'Serviços', S.services.enabled],
     ['diferenciais', S.features.eyebrow || 'Diferenciais', S.features.enabled],
-    ['galeria', S.gallery.eyebrow || 'Galeria', S.gallery.enabled],
+    ['galeria', S.gallery.eyebrow || 'Galeria', S.gallery.enabled && S.gallery.items.length > 0],
     ['planos', S.pricing.eyebrow || 'Planos', S.pricing.enabled && S.pricing.items.length > 0],
-    ['faq', 'Dúvidas', S.faq.enabled],
+    ['faq', 'Dúvidas', S.faq.enabled && S.faq.items.length > 0],
     ['contato', 'Contato', S.contact.enabled],
   ];
-  const nav = navMap
+  const nav = navItems
     .filter((n) => n[2])
     .map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`)
     .join('');
 
-  const marqueeItems = c.brand.marquee
+  const tags = c.brand.marquee
     .split(',')
     .map((t) => t.trim())
     .filter(Boolean);
 
-  const galleryItems = S.gallery.items;
-  const showcase = galleryItems.length
-    ? `<div class="showcase" aria-hidden="true"><div class="showcase-track">${[...galleryItems, ...galleryItems]
-        .map((g, i) => `<div class="show-card">${media(g.image, i % galleryItems.length, nIcon, g.title)}</div>`)
-        .join('')}</div></div>`
-    : '';
+  const arrows = (target: string) =>
+    `<div class="arrows"><button class="arrow" data-prev="${target}" aria-label="Anterior">${icon('chevL', 22)}</button><button class="arrow" data-next="${target}" aria-label="Próximo">${icon('chevR', 22)}</button></div>`;
 
   const blocks: Record<string, () => string> = {
+    gallery: () =>
+      S.gallery.items.length
+        ? `<section class="sec showcase" id="galeria"><div class="wrap">${head(S.gallery, arrows('slides'))}</div><div class="slides" id="slides" tabindex="0" aria-label="Galeria">${S.gallery.items
+            .map(
+              (g, i) =>
+                `<figure class="slide"${g.image ? ` data-full="${img(g.image)}"` : ''}>${media(g.image, i, g.title)}${g.title ? `<figcaption>${esc(g.title)}</figcaption>` : ''}</figure>`,
+            )
+            .join('')}</div></section>`
+        : '',
+
     stats: () =>
-      `<section class="stats"><div class="wrap stats-grid">${S.stats.items
-        .map((it, i) => `<div class="stat reveal" style="--d:${i * 80}ms"><strong class="grad">${esc(it.value)}</strong><span>${esc(it.label)}</span></div>`)
+      `<section class="stats"><div class="wrap stats-row">${S.stats.items
+        .map((it) => `<div class="stat"><strong>${esc(it.value)}</strong><span>${esc(it.label)}</span></div>`)
         .join('')}</div></section>`,
 
     about: () =>
-      `<section class="about" id="sobre"><div class="wrap about-grid"><div class="about-media reveal">${media(
-        S.about.image || c.brand.heroImage,
-        3,
-        nIcon,
-        '',
-        c.brand.name,
-      )}<div class="about-badge">${icon('award', 22)}<span>${esc(S.stats.items[0]?.value || '')} ${esc(S.stats.items[0]?.label || '')}</span></div></div><div class="about-text reveal">${
-        S.about.eyebrow ? `<span class="eyebrow">${esc(S.about.eyebrow)}</span>` : ''
-      }<h2>${esc(S.about.title)}</h2><p>${esc(S.about.subtitle)}</p><ul class="checks">${S.about.items
-        .filter((i) => i.text)
-        .map((i) => `<li>${icon('check', 18)}${esc(i.text)}</li>`)
-        .join('')}</ul><a class="btn btn-primary" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)} ${icon('arrow', 18)}</a></div></div></section>`,
+      `<section class="sec about" id="sobre"><div class="wrap about-grid"><div class="about-media">${media(S.about.image || pick(1), 3, c.brand.name)}</div><div class="about-text"><h2>${esc(
+        S.about.title,
+      )}</h2><p>${esc(S.about.subtitle)}</p>${
+        S.about.items.some((i) => i.text) ? `<ul class="checks">${S.about.items.filter((i) => i.text).map((i) => `<li>${icon('check', 18)}${esc(i.text)}</li>`).join('')}</ul>` : ''
+      }<a class="btn btn-solid" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a></div></div></section>`,
 
     services: () =>
-      `<section id="servicos"><div class="wrap">${head(S.services)}<div class="cards">${S.services.items
+      `<section class="sec" id="servicos"><div class="wrap">${head(S.services)}<ul class="menu">${S.services.items
         .map(
           (it, i) =>
-            `<article class="card spot reveal" style="--d:${(i % 3) * 80}ms">${it.image ? `<div class="card-img">${media(it.image, i, it.icon, '', it.title)}</div>` : `<div class="ico">${icon(it.icon)}</div>`}<h3>${esc(
-              it.title,
-            )}</h3><p>${esc(it.text)}</p>${it.price ? `<div class="price-row"><span class="price">${esc(it.price)}</span><a href="${ctaHref}"${ctaAttrs} aria-label="Reservar ${esc(it.title)}">${icon('arrow', 18)}</a></div>` : ''}</article>`,
+            `<li class="m-item">${it.image ? `<div class="m-thumb">${media(it.image, i, it.title)}</div>` : `<span class="m-ico">${icon(it.icon, 22)}</span>`}<div class="m-body"><div class="m-line"><h3>${esc(it.title)}</h3>${
+              it.price ? `<i></i><span class="m-price">${esc(it.price)}</span>` : ''
+            }</div>${it.text ? `<p>${esc(it.text)}</p>` : ''}</div></li>`,
         )
-        .join('')}</div></div></section>`,
+        .join('')}</ul><div class="menu-cta"><a class="btn btn-solid" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a></div></div></section>`,
 
     features: () =>
-      `<section id="diferenciais"><div class="wrap">${head(S.features)}<div class="bento">${S.features.items
+      `<section class="sec" id="diferenciais"><div class="wrap">${head(S.features)}<div class="tabs" data-tabs><div class="tab-list" role="tablist">${S.features.items
         .map(
           (it, i) =>
-            `<article class="tile spot reveal${i === 0 ? ' tile-big' : ''}" style="--d:${(i % 4) * 70}ms">${
-              i === 0 ? `<div class="tile-visual">${media(it.image || galleryItems[0]?.image, 7, it.icon)}</div>` : ''
-            }<div class="tile-body"><div class="ico">${icon(it.icon)}</div><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></div></article>`,
+            `<button class="tab${i === 0 ? ' on' : ''}" role="tab" aria-selected="${i === 0}" data-tab="${i}"><span class="t-ico">${icon(it.icon, 20)}</span><span class="t-txt"><strong>${esc(
+              it.title,
+            )}</strong><span>${esc(it.text)}</span></span></button>`,
         )
-        .join('')}</div></div></section>`,
-
-    gallery: () =>
-      `<section id="galeria"><div class="wrap">${head(S.gallery)}<div class="gallery">${galleryItems
-        .map(
-          (g, i) =>
-            `<figure class="g-item reveal" style="--d:${(i % 3) * 70}ms"${g.image ? ` data-full="${img(g.image)}"` : ''}>${media(g.image, i, nIcon, '', g.title)}${
-              g.title ? `<figcaption>${esc(g.title)}</figcaption>` : ''
-            }</figure>`,
-        )
-        .join('')}</div></div></section>`,
+        .join('')}</div><div class="tab-media">${S.features.items
+        .map((it, i) => `<div class="pane${i === 0 ? ' on' : ''}" data-pane="${i}">${media(it.image || pick(i + 1), i + 5, it.title, it.icon)}</div>`)
+        .join('')}</div></div></div></section>`,
 
     steps: () =>
-      `<section class="steps-sec"><div class="wrap">${head(S.steps)}<ol class="steps" style="--n:${S.steps.items.length}">${S.steps.items
-        .map(
-          (it, i) =>
-            `<li class="step reveal" style="--d:${i * 100}ms"><div class="step-num"><span>${String(i + 1).padStart(2, '0')}</span>${icon(it.icon, 22)}</div><h3>${esc(
-              it.title,
-            )}</h3><p>${esc(it.text)}</p></li>`,
-        )
+      `<section class="sec"><div class="wrap">${head(S.steps)}<ol class="steps">${S.steps.items
+        .map((it, i) => `<li><span class="s-num">${i + 1}</span><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></li>`)
         .join('')}</ol></div></section>`,
 
     testimonials: () =>
-      `<section><div class="wrap">${head(S.testimonials)}<div class="quotes">${S.testimonials.items
+      `<section class="sec"><div class="wrap">${head(S.testimonials, arrows('quotes'))}</div><div class="quotes" id="quotes" tabindex="0">${S.testimonials.items
         .map(
-          (t, i) =>
-            `<figure class="quote spot reveal" style="--d:${i * 80}ms"><div class="stars">${icon('star', 16).repeat(5)}</div><blockquote>“${esc(t.text)}”</blockquote><figcaption><span class="avatar">${
+          (t) =>
+            `<figure class="quote"><div class="stars" aria-label="5 estrelas">${icon('star', 15).repeat(5)}</div><blockquote>${esc(t.text)}</blockquote><figcaption><span class="avatar">${
               t.image ? `<img src="${img(t.image)}" alt="">` : esc(initials(t.name || '?'))
             }</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role)}</small></span></figcaption></figure>`,
         )
-        .join('')}</div></div></section>`,
+        .join('')}</div></section>`,
 
     pricing: () =>
       S.pricing.items.length
-        ? `<section id="planos"><div class="wrap">${head(S.pricing)}<div class="plans">${S.pricing.items
+        ? `<section class="sec" id="planos"><div class="wrap">${head(S.pricing)}<div class="plans">${S.pricing.items
             .map(
-              (p, i) =>
-                `<article class="plan reveal${p.highlight ? ' plan-hot' : ''}" style="--d:${i * 80}ms">${p.highlight && p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}<h3>${esc(
-                  p.name,
-                )}</h3><div class="plan-price"><strong>${esc(p.price)}</strong><span>${esc(p.period)}</span></div><ul>${(p.features || '')
+              (p) =>
+                `<article class="plan${p.highlight ? ' hot' : ''}"><div class="plan-top"><h3>${esc(p.name)}</h3>${p.highlight && p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}</div><div class="plan-price"><strong>${esc(
+                  p.price,
+                )}</strong><span>${esc(p.period)}</span></div><ul>${(p.features || '')
                   .split('\n')
                   .map((f) => f.trim())
                   .filter(Boolean)
                   .map((f) => `<li>${icon('check', 16)}${esc(f)}</li>`)
-                  .join('')}</ul><a class="btn ${p.highlight ? 'btn-primary' : 'btn-ghost'}" href="${ctaHref}"${ctaAttrs}>Quero esse</a></article>`,
+                  .join('')}</ul><a class="btn ${p.highlight ? 'btn-solid' : 'btn-line'}" href="${ctaHref}"${ctaAttrs}>Assinar ${esc(p.name)}</a></article>`,
             )
             .join('')}</div></div></section>`
         : '',
 
     faq: () =>
-      `<section id="faq"><div class="wrap faq-wrap">${head(S.faq, false)}<div class="faq">${S.faq.items
-        .map((f, i) => `<details class="reveal" style="--d:${i * 60}ms"${i === 0 ? ' open' : ''}><summary>${esc(f.q)}<i></i></summary><p>${esc(f.a)}</p></details>`)
-        .join('')}</div></div></section>`,
+      S.faq.items.length
+        ? `<section class="sec" id="faq"><div class="wrap faq-grid">${head(S.faq)}<div class="faq">${S.faq.items
+            .map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}<i aria-hidden="true"></i></summary><p>${esc(f.a)}</p></details>`)
+            .join('')}</div></div></section>`
+        : '',
 
     cta: () =>
-      `<section class="cta-sec"><div class="wrap"><div class="cta reveal"><div class="cta-glow"></div><h2>${esc(S.cta.title)}</h2><p>${esc(S.cta.subtitle)}</p><a class="btn btn-light" href="${ctaHref}"${ctaAttrs}>${esc(
+      `<section class="cta"><div class="cta-bg">${media(pick(2), 9)}</div><div class="wrap cta-in"><h2>${esc(S.cta.title)}</h2>${S.cta.subtitle ? `<p>${esc(S.cta.subtitle)}</p>` : ''}<div class="btns"><a class="btn btn-solid btn-lg" href="${ctaHref}"${ctaAttrs}>${esc(
         S.cta.button || c.brand.ctaPrimary,
-      )} ${icon('arrow', 18)}</a></div></div></section>`,
+      )}</a>${tel && wa ? `<a class="btn btn-line btn-lg" href="${tel}">Ligar ${esc(c.contact.phone)}</a>` : ''}</div></div></section>`,
 
     contact: () => {
       const ct = c.contact;
-      const rows: [string, string, string, string][] = [
-        ['whatsapp', 'WhatsApp', ct.whatsapp, wa],
-        ['phone', 'Telefone', ct.phone, ct.phone ? `tel:${ct.phone.replace(/[^\d+]/g, '')}` : ''],
-        ['mail', 'E-mail', ct.email, ct.email ? `mailto:${ct.email}` : ''],
-        ['instagram', 'Instagram', ct.instagram, ct.instagram ? `https://instagram.com/${ct.instagram.replace(/^@/, '').trim()}` : ''],
-        ['pin', 'Endereço', ct.address, ct.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ct.address)}` : ''],
-        ['clock', 'Horário', ct.hours, ''],
+      const rows: [string, string, string][] = [
+        ['WhatsApp', ct.whatsapp, wa],
+        ['Telefone', ct.phone, tel],
+        ['E-mail', ct.email, ct.email ? `mailto:${ct.email}` : ''],
+        ['Instagram', ct.instagram, ct.instagram ? `https://instagram.com/${ct.instagram.replace(/^@/, '').trim()}` : ''],
+        ['Endereço', ct.address, ct.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ct.address)}` : ''],
+        ['Horário', ct.hours, ''],
       ];
       const list = rows
-        .filter((r) => r[2])
-        .map(
-          ([ic, label, val, href]) =>
-            `<${href ? `a href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}` : 'div'} class="c-row spot"><span class="ico">${icon(ic, 20)}</span><span><small>${label}</small><strong>${esc(val)}</strong></span></${href ? 'a' : 'div'}>`,
-        )
+        .filter((r) => r[1])
+        .map(([label, val, href]) => `<div class="c-row"><dt>${label}</dt><dd>${href ? `<a href="${esc(href)}"${ext(href)}>${esc(val)}</a>` : esc(val)}</dd></div>`)
         .join('');
       const map =
         ct.showMap && ct.address
-          ? `<div class="map reveal"><iframe title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(ct.address)}&output=embed"></iframe></div>`
+          ? `<div class="map"><iframe title="Mapa: ${esc(ct.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(ct.address)}&output=embed"></iframe></div>`
           : '';
-      return `<section id="contato"><div class="wrap">${head(S.contact)}<div class="contact${map ? '' : ' no-map'}"><div class="c-list reveal">${list}</div>${map}</div></div></section>`;
+      return `<section class="sec" id="contato"><div class="wrap contact${map ? '' : ' no-map'}"><div>${head(S.contact)}<dl class="c-list">${list}</dl></div>${map}</div></section>`;
     },
   };
 
   const body = SECTION_ORDER.filter((id) => S[id]?.enabled).map((id) => blocks[id]()).join('\n');
 
-  const heroBg = c.brand.heroImage
-    ? `<div class="hero-img"><img src="${img(c.brand.heroImage)}" alt=""></div>`
-    : '';
-
+  const heroSrc = c.brand.heroImage || pick(0);
   const year = new Date().getFullYear();
   const socials = [
-    c.contact.instagram && [`https://instagram.com/${c.contact.instagram.replace(/^@/, '').trim()}`, 'instagram'],
-    wa && [wa, 'whatsapp'],
-    c.contact.email && [`mailto:${c.contact.email}`, 'mail'],
-  ].filter(Boolean) as [string, string][];
+    c.contact.instagram && [`https://instagram.com/${c.contact.instagram.replace(/^@/, '').trim()}`, 'instagram', 'Instagram'],
+    wa && [wa, 'whatsapp', 'WhatsApp'],
+    c.contact.email && [`mailto:${c.contact.email}`, 'mail', 'E-mail'],
+  ].filter(Boolean) as [string, string, string][];
 
-  const vars = `:root{--p:${c.theme.primary};--s:${c.theme.secondary};--bg:${c.theme.background};--on-p:${onPrimary};--r:${c.theme.radius}px;--fd:${font.display},system-ui,sans-serif;--fb:${font.body},system-ui,sans-serif;--tt:${font.upper ? 'uppercase' : 'none'};--ls:${font.upper ? '.01em' : '-.02em'}}`;
-  const css = vars + SITE_CSS + (c.theme.glow ? '' : '.glow,.cta-glow{display:none}');
+  const vars = `:root{--p:${c.theme.primary};--s:${c.theme.secondary};--bg:${c.theme.background};--on-p:${onPrimary};--r:${c.theme.radius}px;--fd:${font.display},system-ui,sans-serif;--fb:${font.body},system-ui,sans-serif;--tt:${font.upper ? 'uppercase' : 'none'};--fs:${font.stretch || '100%'};--fw:${font.weight};--ls:${font.upper ? '-.01em' : '-.02em'}}`;
+  const css = vars + SITE_CSS + (c.theme.glow ? '' : '.hero-bg img,.hero-bg .ph{animation:none}');
 
-  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.theme.primary}"/><stop offset="1" stop-color="${c.theme.secondary}"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><text x="32" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="${onPrimary}">${esc(initials(c.brand.name))}</text></svg>`;
+  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c.theme.primary}"/><text x="32" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="${onPrimary}">${esc(initials(c.brand.name))}</text></svg>`;
   const faviconHref = c.brand.logo ? img(c.brand.logo) : opt.preview ? `data:image/svg+xml,${encodeURIComponent(favicon)}` : 'favicon.svg';
 
   const jsonLd = {
@@ -283,13 +270,13 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${name}${c.brand.eyebrow ? ` · ${esc(c.brand.eyebrow)}` : ''}</title>
+<title>${name}${c.brand.eyebrow ? ` | ${esc(c.brand.eyebrow)}` : ''}</title>
 <meta name="description" content="${esc(c.brand.metaDescription)}">
 <meta name="theme-color" content="${esc(c.theme.background)}">
 <meta property="og:title" content="${name}">
 <meta property="og:description" content="${esc(c.brand.metaDescription)}">
 <meta property="og:type" content="website">
-${c.brand.heroImage && !c.brand.heroImage.startsWith('data:') ? `<meta property="og:image" content="${img(c.brand.heroImage)}">` : ''}
+${heroSrc && !heroSrc.startsWith('data:') ? `<meta property="og:image" content="${img(heroSrc)}">` : ''}
 <link rel="icon" href="${faviconHref}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -298,44 +285,47 @@ ${opt.preview ? `<style>${css}</style>` : '<link rel="stylesheet" href="style.cs
 <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header class="nav" id="topo">
-  <div class="wrap nav-in">
-    <a class="brand" href="#topo">${logo}<span>${name}</span></a>
-    <nav class="links" id="menu">${nav}<a class="btn btn-primary btn-sm only-mobile" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a></nav>
-    <a class="btn btn-primary btn-sm hide-mobile" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a>
-    <button class="burger" aria-label="Abrir menu" aria-controls="menu" aria-expanded="false">${icon('menu')}</button>
+  <div class="nav-in">
+    <a class="brand" href="#topo" aria-label="${name}, início">${logo}<span>${name}</span></a>
+    <nav class="links" id="menu" aria-label="Seções">${nav}</nav>
+    <div class="nav-cta">
+      ${tel ? `<a class="btn btn-line btn-sm hide-sm" href="${tel}">${esc(c.contact.phone)}</a>` : ''}
+      <a class="btn btn-solid btn-sm" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a>
+      <button class="burger" aria-label="Abrir menu" aria-controls="menu" aria-expanded="false">${icon('menu')}</button>
+    </div>
   </div>
 </header>
 
-<main>
+<main id="conteudo">
 <section class="hero">
-  ${heroBg}
-  <div class="glow g1"></div><div class="glow g2"></div><div class="grid-bg"></div>
-  <div class="wrap hero-in">
-    ${c.brand.eyebrow ? `<span class="pill reveal"><i></i>${esc(c.brand.eyebrow)}</span>` : ''}
-    <h1 class="reveal" style="--d:80ms">${headline}</h1>
-    <p class="lead reveal" style="--d:160ms">${esc(c.brand.subheadline)}</p>
-    <div class="hero-cta reveal" style="--d:240ms">
-      <a class="btn btn-primary btn-lg" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)} ${icon('arrow', 18)}</a>
-      ${c.brand.ctaSecondary ? `<a class="btn btn-ghost btn-lg" href="#${S.services.enabled ? 'servicos' : 'contato'}">${esc(c.brand.ctaSecondary)}</a>` : ''}
+  <div class="hero-bg">${media(heroSrc, 0, '', undefined, true)}</div>
+  <div class="hero-in">
+    ${c.brand.eyebrow ? `<p class="kicker">${esc(c.brand.eyebrow)}</p>` : ''}
+    <h1>${esc(c.brand.headline)}</h1>
+    <p class="lead">${esc(c.brand.subheadline)}</p>
+    <div class="btns">
+      <a class="btn btn-solid btn-lg" href="${ctaHref}"${ctaAttrs}>${esc(c.brand.ctaPrimary)}</a>
+      ${c.brand.ctaSecondary ? `<a class="btn btn-line btn-lg" href="#${S.services.enabled ? 'servicos' : 'contato'}">${esc(c.brand.ctaSecondary)}</a>` : ''}
     </div>
   </div>
-  ${showcase}
+  ${tags.length ? `<ul class="tags">${tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
 </section>
-${marqueeItems.length ? `<div class="marquee" aria-hidden="true"><div class="marquee-track">${[...marqueeItems, ...marqueeItems].map((t) => `<span>${esc(t)}</span><b>✦</b>`).join('')}</div></div>` : ''}
 ${body}
 </main>
 
 <footer class="footer">
-  <div class="wrap foot-in">
+  <div class="wrap foot-top">
     <div class="foot-brand"><a class="brand" href="#topo">${logo}<span>${name}</span></a><p>${esc(c.brand.metaDescription)}</p></div>
-    <div class="foot-links">${nav}</div>
-    <div class="socials">${socials.map(([h, ic]) => `<a href="${esc(h)}"${h.startsWith('http') ? ' target="_blank" rel="noopener"' : ''} aria-label="${ic}">${icon(ic, 20)}</a>`).join('')}</div>
+    <nav class="foot-links" aria-label="Rodapé">${nav}</nav>
+    <div class="socials">${socials.map(([h, ic, l]) => `<a href="${esc(h)}"${ext(h)} aria-label="${l}">${icon(ic, 20)}</a>`).join('')}</div>
   </div>
-  <div class="wrap foot-bottom"><span>© <span data-year>${year}</span> ${name}. Todos os direitos reservados.</span>${c.contact.address ? `<span>${esc(c.contact.address)}</span>` : ''}</div>
+  <div class="wordmark" aria-hidden="true" style="--n:${Math.max(6, c.brand.name.length)}">${name}</div>
+  <div class="wrap foot-bottom"><span>© <span data-year>${year}</span> ${name}</span>${c.contact.address ? `<span>${esc(c.contact.address)}</span>` : ''}</div>
 </footer>
 
-${wa ? `<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">${icon('whatsapp', 28)}</a>` : ''}
+${wa ? `<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">${icon('whatsapp', 28)}</a>` : ''}
 <div class="lightbox" hidden><button aria-label="Fechar">${icon('close')}</button><img alt=""></div>
 ${opt.preview ? `<script>${SITE_JS}</script>` : '<script src="script.js" defer></script>'}
 </body>

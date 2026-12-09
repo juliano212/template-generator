@@ -48,12 +48,14 @@ const P: Record<string, string> = {
   camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/>',
   droplet: '<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chevL: '<path d="m15 5-7 7 7 7"/>',
+  chevR: '<path d="m9 5 7 7-7 7"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   quote: '<path d="M7 7h4v6a4 4 0 0 1-4 4M15 7h4v6a4 4 0 0 1-4 4"/>',
 };
 
-export const ICON_NAMES = Object.keys(P).filter((k) => !['arrow', 'menu', 'close', 'quote'].includes(k));
+export const ICON_NAMES = Object.keys(P).filter((k) => !['arrow', 'chevL', 'chevR', 'menu', 'close', 'quote'].includes(k));
 
 export function icon(name: string | undefined, size = 24): string {
   const d = P[name || ''] || P.sparkles;
