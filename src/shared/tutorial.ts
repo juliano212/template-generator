@@ -1,4 +1,4 @@
-import { esc } from './render';
+import { esc } from './util';
 
 /** Passos do tutorial de publicação na Cloudflare Pages (upload direto, plano gratuito). */
 export function tutorialSteps(projectSlug: string): { title: string; body: string }[] {

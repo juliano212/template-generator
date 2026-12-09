@@ -1,59 +1,10 @@
-import { icon } from './icons';
-import { SECTION_ORDER } from './presets';
-import type { FontPair, Item, SiteConfig } from './types';
+import { FONTS } from '../../src/shared/fonts';
+import { icon } from '../../src/shared/icons';
+import { SECTION_ORDER } from '../../src/shared/presets';
+import type { Item, SiteConfig } from '../../src/shared/types';
+import { esc, luminance, slugify, whatsappLink } from '../../src/shared/util';
 import { SITE_CSS } from './siteStyles';
 import { SITE_JS } from './siteScript';
-
-export const FONTS: Record<FontPair, { label: string; display: string; body: string; google: string; upper?: boolean; stretch?: string; weight: number }> = {
-  moderna: {
-    label: 'Expandida (Archivo) · estilo vitrine',
-    display: "'Archivo'",
-    body: "'Archivo'",
-    google: 'family=Archivo:wdth,wght@62..125,400..900',
-    upper: true,
-    stretch: '125%',
-    weight: 800,
-  },
-  elegante: { label: 'Elegante (Instrument Serif)', display: "'Instrument Serif'", body: "'Instrument Sans'", google: 'family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600', weight: 400 },
-  impacto: { label: 'Impacto (Anton)', display: "'Anton'", body: "'Archivo'", google: 'family=Anton&family=Archivo:wght@400;500;600', upper: true, weight: 400 },
-  classica: { label: 'Clássica (Cormorant)', display: "'Cormorant Garamond'", body: "'Manrope'", google: 'family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600', weight: 500 },
-  tech: { label: 'Geométrica (Sora)', display: "'Sora'", body: "'Sora'", google: 'family=Sora:wght@300;400;600;700', weight: 600 },
-};
-
-export const esc = (v: unknown) =>
-  String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
-function luminance(hex: string): number {
-  const h = hex.replace('#', '');
-  const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0');
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const c = parseInt(n.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function whatsappLink(number: string, message: string): string {
-  let d = number.replace(/\D/g, '');
-  if (!d) return '';
-  if (d.length === 10 || d.length === 11) d = '55' + d;
-  return `https://wa.me/${d}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
-}
-
-export function slugify(t: string): string {
-  return (
-    t
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'meu-site'
-  );
-}
 
 const initials = (name: string) =>
   name
@@ -68,6 +19,8 @@ export interface RenderOptions {
   preview: boolean;
   /** Converte uma imagem (dataURL ou URL) no caminho usado no HTML. */
   asset: (src: string) => string;
+  /** Texto da marca d'água da prévia. Sem ele, o site sai limpo (só no .zip pago). */
+  watermark?: string;
 }
 
 export interface RenderedSite {
@@ -274,7 +227,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${name}${c.brand.eyebrow ? ` | ${esc(c.brand.eyebrow)}` : ''}</title>
-<meta name="description" content="${esc(c.brand.metaDescription)}">
+<meta name="description" content="${esc(c.brand.metaDescription)}">${opt.watermark ? '\n<meta name="robots" content="noindex, nofollow">' : ''}
 <meta name="theme-color" content="${esc(c.theme.background)}">
 <meta property="og:title" content="${name}">
 <meta property="og:description" content="${esc(c.brand.metaDescription)}">
@@ -330,6 +283,7 @@ ${body}
 
 ${wa ? `<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">${icon('whatsapp', 28)}</a>` : ''}
 <div class="lightbox" hidden><button aria-label="Fechar">${icon('close')}</button><img alt=""></div>
+${opt.watermark ? watermarkHtml(opt.watermark) : ''}
 ${opt.preview ? `<script>${SITE_JS}</script>` : '<script src="script.js" defer></script>'}
 </body>
 </html>`;
@@ -338,3 +292,11 @@ ${opt.preview ? `<script>${SITE_JS}</script>` : '<script src="script.js" defer><
 }
 
 export type { Item };
+export { esc, slugify };
+
+/** Marca d'água da prévia: um padrão diagonal por cima de tudo e uma faixa fixa embaixo. */
+function watermarkHtml(text: string): string {
+  const t = esc(text);
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260"><text x="50%" y="50%" fill="rgba(255,255,255,0.13)" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" transform="rotate(-24 210 130)">${t}</text></svg>`;
+  return `<div aria-hidden="true" style="position:fixed;inset:0;z-index:2147483646;pointer-events:none;background-image:url('data:image/svg+xml,${encodeURIComponent(tile)}')"></div><div style="position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:10px 16px;background:#000;color:#fff;font:600 13px/1.4 Arial,sans-serif;text-align:center;border-top:1px solid #333">${t}: o site baixado sai sem esta marca</div>`;
+}

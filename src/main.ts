@@ -1,10 +1,11 @@
 import './app.css';
-import { buildZip } from './exportZip';
-import { icon, ICON_NAMES } from './icons';
-import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './presets';
-import { esc, FONTS, renderSite, slugify } from './render';
-import { TUTORIAL_TIPS, tutorialSteps } from './tutorial';
-import type { NicheId, SectionId, SiteConfig } from './types';
+import { FONTS } from './shared/fonts';
+import { icon, ICON_NAMES } from './shared/icons';
+import { formatPrice, PLANS, REFUND_DAYS } from './shared/plans';
+import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './shared/presets';
+import { TUTORIAL_TIPS, tutorialSteps } from './shared/tutorial';
+import type { NicheId, SectionId, SiteConfig } from './shared/types';
+import { esc, slugify } from './shared/util';
 
 const STORAGE_KEY = 'gerador-sites:projeto';
 
@@ -408,19 +409,60 @@ function renderPanel() {
 }
 
 // ---------- Preview ----------
+// A prévia é montada no servidor (com marca d'água). As fotos não viajam: cada uma vira um
+// marcador __img_N__ no pedido e é trocada pela foto local na resposta.
 let previewTimer = 0;
-function previewHtml() {
-  return renderSite(config, { preview: true, asset: (s) => s }).html;
+let previewAbort: AbortController | null = null;
+let lastPreview = '';
+
+function withImageTokens(): { body: string; images: Map<string, string> } {
+  const images = new Map<string, string>();
+  const byData = new Map<string, string>();
+  const body = JSON.stringify(config, (_k, v) => {
+    if (typeof v === 'string' && v.startsWith('data:')) {
+      let token = byData.get(v);
+      if (!token) {
+        token = `__img_${byData.size}__`;
+        byData.set(v, token);
+        images.set(token, v);
+      }
+      return token;
+    }
+    return v;
+  });
+  return { body, images };
 }
+
+async function fetchPreview(): Promise<string> {
+  previewAbort?.abort();
+  previewAbort = new AbortController();
+  const { body, images } = withImageTokens();
+  const res = await fetch('/api/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: previewAbort.signal });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Não foi possível montar a prévia.');
+  }
+  let html = await res.text();
+  images.forEach((data, token) => (html = html.split(token).join(data)));
+  return html;
+}
+
 function updatePreview(now = false) {
   clearTimeout(previewTimer);
-  const run = () => {
-    const y = iframe.contentWindow?.scrollY || 0;
-    iframe.onload = () => iframe.contentWindow?.scrollTo(0, y);
-    iframe.srcdoc = previewHtml();
+  const run = async () => {
+    try {
+      const html = await fetchPreview();
+      lastPreview = html;
+      const y = iframe.contentWindow?.scrollY || 0;
+      iframe.onload = () => iframe.contentWindow?.scrollTo(0, y);
+      iframe.srcdoc = html;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return;
+      toast((err as Error).message, 'warn');
+    }
   };
-  if (now) run();
-  else previewTimer = window.setTimeout(run, 300);
+  if (now) void run();
+  else previewTimer = window.setTimeout(run, 350);
 }
 
 function changed(rerenderPanel = false) {
@@ -573,7 +615,8 @@ document.addEventListener('click', async (e) => {
       changed(true);
       break;
     case 'open-tab': {
-      const url = URL.createObjectURL(new Blob([previewHtml().replace(' class="preview"', '')], { type: 'text/html' }));
+      if (!lastPreview) break;
+      const url = URL.createObjectURL(new Blob([lastPreview.replace(' class="preview"', '')], { type: 'text/html' }));
       window.open(url, '_blank');
       break;
     }
@@ -581,11 +624,17 @@ document.addEventListener('click', async (e) => {
       if (!(await checkNoSampleContent())) break;
       btn.setAttribute('disabled', '');
       try {
-        const { blob, filename, slug } = await buildZip(config);
-        if (await downloadBlob(blob, filename)) openTutorial(slug, true);
-      } catch (err) {
-        console.error(err);
-        toast('Erro ao gerar o .zip. Tente novamente.', 'warn');
+        const res = await fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+        if (res.status === 401 || res.status === 402) {
+          openPlans((await res.json().catch(() => ({}))).error);
+        } else if (res.ok) {
+          const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || `${slugify(config.brand.name)}-site.zip`;
+          if (await downloadBlob(await res.blob(), name)) openTutorial(slugify(config.brand.name), true);
+        } else {
+          toast((await res.json().catch(() => ({}))).message || 'Não foi possível gerar o .zip.', 'warn');
+        }
+      } catch {
+        toast('Sem conexão com o servidor. Tente de novo.', 'warn');
       } finally {
         btn.removeAttribute('disabled');
       }
@@ -614,6 +663,30 @@ document.getElementById('open-json')!.addEventListener('change', async (e) => {
     toast('Arquivo de projeto inválido.', 'warn');
   }
 });
+
+// ---------- Passes ----------
+function openPlans(reason?: string) {
+  const dlg = document.getElementById('tutorial-dlg') as HTMLDialogElement;
+  const plans = Object.values(PLANS);
+  dlg.innerHTML = `
+    <div class="dlg-head">
+      <div><h2>Escolha seu passe para baixar</h2>
+      <p class="muted">A prévia é grátis. Para baixar o site sem marca d'água, entre com sua conta Google e escolha um passe. Pagamento único, sem renovação automática.</p></div>
+      <button class="x" data-action="close-dlg" aria-label="Fechar">${icon('close', 20)}</button>
+    </div>
+    <div class="plans-dlg">${plans
+      .map(
+        (p) => `<div class="plan-card"><h3>${p.label}</h3><p class="price">${formatPrice(p.priceCents)}</p><ul>
+          <li>${p.days} dias para editar à vontade</li>
+          <li>${p.maxProjects === 1 ? '1 site (1 negócio)' : `Até ${p.maxProjects} sites (negócios diferentes)`}</li>
+          <li>Downloads ilimitados</li>
+          <li>Depois do prazo, continua baixando a última versão</li></ul></div>`,
+      )
+      .join('')}</div>
+    <p class="muted small fine">Cada site fica no nicho escolhido; outro nicho conta como outro site. Reembolso integral em até ${REFUND_DAYS} dias se nenhum site tiver sido baixado. Ao continuar você aceita os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+    <div class="dlg-foot"><span class="muted small">${reason === 'login_required' ? 'Login com Google e pagamento ainda não estão ativos neste ambiente.' : 'Pagamento ainda não está ativo neste ambiente.'}</span><button class="btn primary" disabled>Entrar com Google e pagar</button></div>`;
+  dlg.showModal();
+}
 
 // ---------- Tutorial ----------
 function openTutorial(slug: string, afterDownload: boolean) {

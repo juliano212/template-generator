@@ -1,12 +1,13 @@
 import JSZip from 'jszip';
-import { renderSite, slugify } from './render';
-import { tutorialHtml } from './tutorial';
-import type { SiteConfig } from './types';
+import { tutorialHtml } from '../../src/shared/tutorial';
+import type { SiteConfig } from '../../src/shared/types';
+import { slugify } from '../../src/shared/util';
+import { renderSite } from './render';
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif' };
 
 /** Gera o .zip: COMO-PUBLICAR.html + pasta site/ com index.html, style.css, script.js e imagens. */
-export async function buildZip(config: SiteConfig): Promise<{ blob: Blob; filename: string; slug: string }> {
+export async function buildZip(config: SiteConfig): Promise<{ data: Uint8Array; filename: string; slug: string }> {
   const zip = new JSZip();
   const site = zip.folder('site')!;
   const assets = new Map<string, string>();
@@ -36,6 +37,6 @@ export async function buildZip(config: SiteConfig): Promise<{ blob: Blob; filena
   zip.file('COMO-PUBLICAR.html', tutorialHtml(slug, config.brand.name));
   zip.file('projeto-gerador.json', JSON.stringify(config));
 
-  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-  return { blob, filename: `${slug}-site.zip`, slug };
+  const data = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  return { data, filename: `${slug}-site.zip`, slug };
 }
