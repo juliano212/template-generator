@@ -55,7 +55,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
     src ? `<img src="${img(src)}" alt="${esc(alt)}"${eager ? '' : ' loading="lazy"'}>` : ph(i, ico);
 
   const head = (sec: { title: string; subtitle: string }, extra = '') =>
-    `<header class="head">${extra}<h2>${esc(sec.title)}</h2>${sec.subtitle ? `<p>${esc(sec.subtitle)}</p>` : ''}</header>`;
+    `<header class="head" data-reveal="text">${extra}<h2>${esc(sec.title)}</h2>${sec.subtitle ? `<p>${esc(sec.subtitle)}</p>` : ''}</header>`;
 
   const logo = c.brand.logo ? `<img class="logo-img" src="${img(c.brand.logo)}" alt="${name}">` : `<span class="mono">${esc(initials(c.brand.name))}</span>`;
 
@@ -83,7 +83,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
   const blocks: Record<string, () => string> = {
     gallery: () =>
       S.gallery.items.length
-        ? `<section class="sec showcase" id="galeria"><div class="wrap">${head(S.gallery, arrows('slides'))}</div><div class="slides" id="slides" tabindex="0" aria-label="Galeria">${S.gallery.items
+        ? `<section class="sec showcase" id="galeria"><div class="wrap">${head(S.gallery, arrows('slides'))}</div><div class="slides" id="slides" tabindex="0" aria-label="Galeria" data-reveal="media">${S.gallery.items
             .map(
               (g, i) =>
                 `<figure class="slide"${g.image ? ` data-full="${img(g.image)}"` : ''}>${media(g.image, i, g.title)}${g.title ? `<figcaption>${esc(g.title)}</figcaption>` : ''}</figure>`,
@@ -93,11 +93,11 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
 
     stats: () =>
       `<section class="stats"><div class="wrap stats-row">${S.stats.items
-        .map((it) => `<div class="stat"><strong>${esc(it.value)}</strong><span>${esc(it.label)}</span></div>`)
+        .map((it) => `<div class="stat"><strong data-count>${esc(it.value)}</strong><span>${esc(it.label)}</span></div>`)
         .join('')}</div></section>`,
 
     about: () =>
-      `<section class="sec about" id="sobre"><div class="wrap about-grid"><div class="about-media">${media(S.about.image || pick(1), 3, c.brand.name)}</div><div class="about-text"><h2>${esc(
+      `<section class="sec about" id="sobre"><div class="wrap about-grid"><div class="about-media" data-reveal="media" data-depth>${media(S.about.image || pick(1), 3, c.brand.name)}</div><div class="about-text"><h2>${esc(
         S.about.title,
       )}</h2><p>${esc(S.about.subtitle)}</p>${
         S.about.items.some((i) => i.text) ? `<ul class="checks">${S.about.items.filter((i) => i.text).map((i) => `<li>${icon('check', 18)}${esc(i.text)}</li>`).join('')}</ul>` : ''
@@ -121,12 +121,12 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
               it.title,
             )}</strong><span>${esc(it.text)}</span></span></button>`,
         )
-        .join('')}</div><div class="tab-media">${S.features.items
+        .join('')}</div><div class="tab-media" data-reveal="media">${S.features.items
         .map((it, i) => `<div class="pane${i === 0 ? ' on' : ''}" data-pane="${i}">${media(it.image || pick(i + 1), i + 5, it.title, it.icon)}</div>`)
         .join('')}</div></div></div></section>`,
 
     steps: () =>
-      `<section class="sec"><div class="wrap">${head(S.steps)}<ol class="steps">${S.steps.items
+      `<section class="sec"><div class="wrap">${head(S.steps)}<ol class="steps" data-steps>${S.steps.items
         .map((it, i) => `<li><span class="s-num">${i + 1}</span><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></li>`)
         .join('')}</ol></div></section>`,
 
@@ -168,7 +168,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
         : '',
 
     cta: () =>
-      `<section class="cta"><div class="cta-bg">${media(pick(2), 9)}</div><div class="wrap cta-in"><h2>${esc(S.cta.title)}</h2>${S.cta.subtitle ? `<p>${esc(S.cta.subtitle)}</p>` : ''}<div class="btns"><a class="btn btn-solid btn-lg" href="${ctaHref}"${ctaAttrs}>${esc(
+      `<section class="cta"><div class="cta-bg" data-parallax=".25">${media(pick(2), 9)}</div><div class="wrap cta-in"><h2>${esc(S.cta.title)}</h2>${S.cta.subtitle ? `<p>${esc(S.cta.subtitle)}</p>` : ''}<div class="btns"><a class="btn btn-solid btn-lg" href="${ctaHref}"${ctaAttrs}>${esc(
         S.cta.button || c.brand.ctaPrimary,
       )}</a>${tel && wa ? `<a class="btn btn-line btn-lg" href="${tel}">Ligar ${esc(c.contact.phone)}</a>` : ''}</div></div></section>`,
 
@@ -205,7 +205,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
   ].filter(Boolean) as [string, string, string][];
 
   const vars = `:root{--p:${c.theme.primary};--s:${c.theme.secondary};--bg:${c.theme.background};--on-p:${onPrimary};--r:${c.theme.radius}px;--fd:${font.display},system-ui,sans-serif;--fb:${font.body},system-ui,sans-serif;--tt:${font.upper ? 'uppercase' : 'none'};--fs:${font.stretch || '100%'};--fw:${font.weight};--ls:${font.upper ? '-.01em' : '-.02em'}}`;
-  const css = vars + SITE_CSS + (c.theme.glow ? '' : '.hero-bg img,.hero-bg .ph{animation:none}');
+  const css = vars + SITE_CSS;
 
   const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c.theme.primary}"/><text x="32" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="${onPrimary}">${esc(initials(c.brand.name))}</text></svg>`;
   const faviconHref = c.brand.logo ? img(c.brand.logo) : opt.preview ? `data:image/svg+xml,${encodeURIComponent(favicon)}` : 'favicon.svg';
@@ -222,7 +222,7 @@ export function renderSite(c: SiteConfig, opt: RenderOptions): RenderedSite {
   };
 
   const html = `<!DOCTYPE html>
-<html lang="pt-BR"${opt.preview ? ' class="preview"' : ''}>
+<html lang="pt-BR"${opt.preview ? ' class="preview"' : ''}${c.theme.glow ? ' data-motion' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -256,8 +256,8 @@ ${opt.preview ? `<style>${css}</style>` : '<link rel="stylesheet" href="style.cs
 
 <main id="conteudo">
 <section class="hero">
-  <div class="hero-bg">${media(heroSrc, 0, '', undefined, true)}</div>
-  <div class="hero-in">
+  <div class="hero-bg" data-parallax=".35">${media(heroSrc, 0, '', undefined, true)}</div>
+  <div class="hero-in" data-hero-out>
     ${c.brand.eyebrow ? `<p class="kicker">${esc(c.brand.eyebrow)}</p>` : ''}
     <h1>${esc(c.brand.headline)}</h1>
     <p class="lead">${esc(c.brand.subheadline)}</p>
@@ -277,14 +277,14 @@ ${body}
     <nav class="foot-links" aria-label="Rodapé">${nav}</nav>
     <div class="socials">${socials.map(([h, ic, l]) => `<a href="${esc(h)}"${ext(h)} aria-label="${l}">${icon(ic, 20)}</a>`).join('')}</div>
   </div>
-  <div class="wordmark" aria-hidden="true" style="--n:${Math.max(6, c.brand.name.length)}">${name}</div>
+  <div class="wordmark" aria-hidden="true" data-rise style="--n:${Math.max(6, c.brand.name.length)}">${name}</div>
   <div class="wrap foot-bottom"><span>© <span data-year>${year}</span> ${name}</span>${c.contact.address ? `<span>${esc(c.contact.address)}</span>` : ''}</div>
 </footer>
 
 ${wa ? `<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">${icon('whatsapp', 28)}</a>` : ''}
 <div class="lightbox" hidden><button aria-label="Fechar">${icon('close')}</button><img alt=""></div>
 ${opt.watermark ? watermarkHtml(opt.watermark) : ''}
-${opt.preview ? `<script>${SITE_JS}</script><script>${PREVIEW_LINKS_JS}</script>` : '<script src="script.js" defer></script>'}
+${opt.preview ? `<script>${PREVIEW_JS}</script><script>${SITE_JS}</script>` : '<script src="script.js" defer></script>'}
 </body>
 </html>`;
 
@@ -295,10 +295,13 @@ export type { Item };
 export { esc, slugify };
 
 /** Marca d'água da prévia: um padrão diagonal por cima de tudo e uma faixa fixa embaixo. */
-/* Dentro da prévia (iframe srcdoc), um link "#secao" abriria o gerador de novo
-   dentro do quadro. Aqui os links internos só rolam a página e os externos
-   abrem em nova aba. */
-const PREVIEW_LINKS_JS = `document.addEventListener('click',function(e){
+/* Só na prévia (iframe srcdoc):
+   - volta para a mesma altura da página depois de cada edição, antes dos
+     efeitos começarem, para nada "reaparecer" animado a cada tecla;
+   - um link "#secao" abriria o gerador de novo dentro do quadro: aqui os
+     links internos só rolam a página e os externos abrem em nova aba. */
+const PREVIEW_JS = `(function(){var y=+document.body.getAttribute('data-restore-y')||0;if(y){document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,y);document.documentElement.style.scrollBehavior=''}})();
+document.addEventListener('click',function(e){
 var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
 var h=a.getAttribute('href');e.preventDefault();
 if(h.charAt(0)==='#'){var el=h.length>1&&document.getElementById(h.slice(1));

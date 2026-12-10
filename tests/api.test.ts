@@ -38,6 +38,15 @@ describe('prévia', () => {
     expect(html).toContain('__img_0__');
   });
 
+  it('liga os efeitos de movimento só quando a opção está marcada', async () => {
+    const on = await (await preview(req('/api/preview', preset('academia')))).text();
+    expect(on).toMatch(/<html[^>]*data-motion/);
+    const c = preset('academia');
+    c.theme.glow = false;
+    const off = await (await preview(req('/api/preview', c))).text();
+    expect(off).not.toMatch(/<html[^>]*data-motion/);
+  });
+
   it('recusa nicho inválido, JSON quebrado e pedido grande demais', async () => {
     expect((await preview(req('/api/preview', { niche: 'cassino' }))).status).toBe(400);
     expect((await preview(req('/api/preview', '{oops'))).status).toBe(400);

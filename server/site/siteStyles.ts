@@ -223,6 +223,29 @@ h3{font-size:1.12rem;font-weight:600;line-height:1.3}
 .lightbox button{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12)}
 
 .preview .hero-in>*{animation:none}
+/* Movimento (a classe .fx só entra pelo script, com a opção ligada) */
+html:not([data-motion]) .hero-bg img,html:not([data-motion]) .hero-bg .ph{animation:none}
+.nav{transition:background .3s,border-color .3s,transform .45s cubic-bezier(.2,.7,.2,1)}
+.fx .nav.away{transform:translateY(-105%)}
+.fx .hero-bg,.fx .cta-bg,.fx [data-hero-out],.fx [data-rise]{will-change:transform}
+.fx .cta-bg{inset:-32% 0}
+.fx [data-reveal=text]>*{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.fx [data-reveal=text]>:nth-child(2){transition-delay:.08s}.fx [data-reveal=text]>:nth-child(3){transition-delay:.16s}
+.fx [data-reveal=text]:not(.in)>*{opacity:0;transform:translateY(.7em)}
+.fx [data-reveal=media]{transition:clip-path 1.2s cubic-bezier(.65,0,.2,1)}
+.fx [data-reveal=media]:not(.in){clip-path:inset(100% 0 0 0 round calc(var(--r) + 6px))}
+.fx [data-reveal=media].in{clip-path:inset(0 0 0 0 round 0)}
+.fx [data-reveal=media]:not([data-depth]) :is(img,.ph){transition:transform 1.8s cubic-bezier(.2,.7,.2,1)}
+.fx [data-reveal=media]:not([data-depth]):not(.in) :is(img,.ph){transform:scale(1.18)}
+.fx [data-depth]>*{transform:scale(1.16)}
+.fx .slide{transition:opacity .35s}
+.fx .stat strong{font-variant-numeric:tabular-nums}
+.fx .steps li{position:relative}
+.fx .steps li::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--p);transform:scaleX(var(--f,0));transform-origin:left}
+.fx .steps .s-num{transition:color .4s}
+.fx .steps li.done .s-num{color:var(--p)}
+.fx [data-rise]{transform-origin:bottom}
+.no-t,.no-t *{transition:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* Responsivo */

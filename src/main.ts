@@ -285,7 +285,7 @@ function panelHtml(): string {
           .map(([k, f]) => `<option value="${k}" ${config.theme.font === k ? 'selected' : ''}>${f.label}</option>`)
           .join('')}</select></label>
         ${field(t + 'radius', { key: 'radius', label: 'Arredondamento dos cantos', type: 'number' })}
-        ${field(t + 'glow', { key: 'glow', label: 'Zoom lento na imagem do topo', type: 'checkbox' })}
+        ${field(t + 'glow', { key: 'glow', label: 'Efeitos de movimento: parallax, fotos que se revelam ao rolar, números que contam', type: 'checkbox' })}
       </div>`;
   }
   if (tab === 'contato') {
@@ -453,9 +453,12 @@ function updatePreview(now = false) {
     try {
       const html = await fetchPreview();
       lastPreview = html;
-      const y = iframe.contentWindow?.scrollY || 0;
-      iframe.onload = () => iframe.contentWindow?.scrollTo(0, y);
-      iframe.srcdoc = html;
+      const y = Math.round(iframe.contentWindow?.scrollY || 0);
+      iframe.onload = () => {
+        const w = iframe.contentWindow;
+        if (w && Math.abs(w.scrollY - y) > 2) w.scrollTo({ top: y, behavior: 'instant' });
+      };
+      iframe.srcdoc = html.replace('<body>', `<body data-restore-y="${y}">`);
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;
       toast((err as Error).message, 'warn');
