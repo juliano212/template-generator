@@ -6,6 +6,7 @@ import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './shared/pres
 import { TUTORIAL_TIPS, tutorialSteps } from './shared/tutorial.js';
 import type { NicheId, SectionId, SiteConfig } from './shared/types.js';
 import { esc, slugify } from './shared/util.js';
+import { currentUser, signInWithGoogle, signOut, type User } from './account.js';
 
 const STORAGE_KEY = 'gerador-sites:projeto';
 
@@ -344,6 +345,7 @@ app.innerHTML = `
   <div class="logo"><span>${icon('sparkles', 18)}</span>Gerador de Sites</div>
   <div class="niches" id="niches"></div>
   <div class="actions">
+    <div class="menu-wrap" id="account"></div>
     <div class="menu-wrap">
       <button class="btn ghost" data-action="project-menu">Projeto ▾</button>
       <div class="menu" id="project-menu" hidden>
@@ -646,6 +648,31 @@ document.addEventListener('click', async (e) => {
     case 'tutorial':
       openTutorial(slugify(config.brand.name), false);
       break;
+    case 'sign-in':
+      btn.setAttribute('disabled', '');
+      try {
+        sessionStorage.setItem('gerador-sites:voltar', btn.dataset.then || '');
+        await signInWithGoogle();
+      } catch (err) {
+        btn.removeAttribute('disabled');
+        toast((err as Error).message, 'warn');
+      }
+      break;
+    case 'account-menu': {
+      const m = document.getElementById('account-menu');
+      if (m) m.hidden = !m.hidden;
+      break;
+    }
+    case 'sign-out':
+      await signOut();
+      user = null;
+      renderAccount();
+      toast('Você saiu da conta.');
+      break;
+    case 'pick-plan':
+      document.querySelectorAll('.plan-card').forEach((c) => c.classList.toggle('on', c === btn));
+      selectedPlan = btn.dataset.plan as keyof typeof PLANS;
+      break;
     case 'close-dlg':
       (document.getElementById('tutorial-dlg') as HTMLDialogElement).close();
       break;
@@ -668,7 +695,7 @@ document.getElementById('open-json')!.addEventListener('change', async (e) => {
 });
 
 // ---------- Passes ----------
-function openPlans(reason?: string) {
+function openPlans(_reason?: string) {
   const dlg = document.getElementById('tutorial-dlg') as HTMLDialogElement;
   const plans = Object.values(PLANS);
   dlg.innerHTML = `
@@ -679,15 +706,21 @@ function openPlans(reason?: string) {
     </div>
     <div class="plans-dlg">${plans
       .map(
-        (p) => `<div class="plan-card"><h3>${p.label}</h3><p class="price">${formatPrice(p.priceCents)}</p><ul>
+        (p) => `<button type="button" class="plan-card${p.id === selectedPlan ? ' on' : ''}" data-action="pick-plan" data-plan="${p.id}" aria-pressed="${p.id === selectedPlan}"><h3>${p.label}</h3><p class="price">${formatPrice(p.priceCents)}</p><ul>
           <li>${p.days} dias para editar à vontade</li>
           <li>${p.maxProjects === 1 ? '1 site (1 negócio)' : `Até ${p.maxProjects} sites (negócios diferentes)`}</li>
           <li>Downloads ilimitados</li>
-          <li>Depois do prazo, continua baixando a última versão</li></ul></div>`,
+          <li>Depois do prazo, continua baixando a última versão</li></ul></button>`,
       )
       .join('')}</div>
     <p class="muted small fine">Cada site fica no nicho escolhido; outro nicho conta como outro site. Reembolso integral em até ${REFUND_DAYS} dias se nenhum site tiver sido baixado. Ao continuar você aceita os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
-    <div class="dlg-foot"><span class="muted small">${reason === 'login_required' ? 'Login com Google e pagamento ainda não estão ativos neste ambiente.' : 'Pagamento ainda não está ativo neste ambiente.'}</span><button class="btn primary" disabled>Entrar com Google e pagar</button></div>`;
+    <div class="dlg-foot">${
+      user
+        ? `<span class="muted small">Conectado como ${esc(user.email)}. O pagamento chega na próxima atualização.</span><button class="btn primary" disabled>Pagar com Pix ou cartão</button>`
+        : user === undefined
+          ? `<span class="muted small">O login com Google ainda não está ativo neste ambiente.</span><button class="btn primary" disabled>Entrar com Google</button>`
+          : `<span class="muted small">Primeiro entre com sua conta Google. O projeto que você está editando continua aqui.</span><button class="btn primary" data-action="sign-in" data-then="plans">Entrar com Google</button>`
+    }</div>`;
   dlg.showModal();
 }
 
@@ -810,5 +843,43 @@ function toast(msg: string, kind: 'ok' | 'warn' = 'ok') {
 
 // ---------- Início ----------
 renderTop();
+// ---------- Conta ----------
+let user: User | null | undefined;
+let selectedPlan: keyof typeof PLANS = 'semanal';
+
+function renderAccount() {
+  const box = document.getElementById('account')!;
+  if (user === undefined) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!user) {
+    box.innerHTML = `<button class="btn ghost" data-action="sign-in">Entrar</button>`;
+    return;
+  }
+  const first = esc(user.name.split(' ')[0] || user.email);
+  const avatar = user.image ? `<img src="${esc(user.image)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc((user.name || user.email).charAt(0).toUpperCase())}</span>`;
+  box.innerHTML = `<button class="btn ghost acct" data-action="account-menu" aria-haspopup="true"><span class="avatar">${avatar}</span>${first}</button>
+    <div class="menu" id="account-menu" hidden><p class="menu-note">${esc(user.email)}</p><button data-action="sign-out">Sair da conta</button></div>`;
+}
+
+async function bootAccount() {
+  user = await currentUser();
+  renderAccount();
+  const q = new URLSearchParams(location.search);
+  const came = q.get('entrou');
+  if (came) {
+    history.replaceState(null, '', location.pathname);
+    const then = sessionStorage.getItem('gerador-sites:voltar');
+    sessionStorage.removeItem('gerador-sites:voltar');
+    if (came === 'erro' || !user) toast('Não deu para entrar com o Google. Tente de novo.', 'warn');
+    else {
+      toast(`Você entrou como ${user.email}.`);
+      if (then === 'plans') openPlans();
+    }
+  }
+}
+
 renderPanel();
 updatePreview(true);
+void bootAccount();

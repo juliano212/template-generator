@@ -27,6 +27,10 @@ code{background:#24242d;padding:1px 6px;border-radius:5px;font-size:.92em}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:250px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .menu button,.menu label{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:8px;border:0;background:none;cursor:pointer}
 .menu button:hover,.menu label:hover{background:#24242d}
+.menu-note{margin:0;padding:8px 12px 10px;font-size:12px;color:#9a9aa6;border-bottom:1px solid var(--line);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}
+.acct{display:inline-flex;align-items:center;gap:8px}
+.acct .avatar{width:22px;height:22px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#2b2b34;font-size:12px;font-weight:700}
+.acct .avatar img{width:100%;height:100%;object-fit:cover}
 
 /* Layout principal */
 .main{flex:1;display:grid;grid-template-columns:420px 1fr;min-height:0}
@@ -144,7 +148,9 @@ dialog.ask{width:min(440px,92vw);padding:24px 24px 0}
 .ask p{margin:0;white-space:pre-line;font-size:15px}
 .ask .dlg-foot{padding:20px 0 22px}
 .plans-dlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:10px 26px}
-.plan-card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel2)}
+.plan-card{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel2);transition:border-color .15s,box-shadow .15s}
+.plan-card:hover{border-color:#4a4a55}
+.plan-card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .plan-card h3{margin:0;font-size:15px}
 .plan-card .price{margin:6px 0 10px;font-size:26px;font-weight:700}
 .plan-card ul{margin:0;padding-left:18px;color:#b9b9c4;display:grid;gap:4px}

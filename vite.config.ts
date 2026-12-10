@@ -7,8 +7,8 @@ import { defineConfig, type Plugin, type ViteDevServer } from 'vite';
  */
 function apiRoutes(): Plugin {
   const handle = async (server: ViteDevServer, req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const url = new URL(req.url || '/', 'http://localhost');
-    const match = /^\/api\/([a-z-]+)$/.exec(url.pathname);
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const match = /^\/api\/([a-z-]+)(?:\/.*)?$/.exec(url.pathname);
     if (!match) return next();
     try {
       const mod = await server.ssrLoadModule(`/api/${match[1]}.ts`);
@@ -22,9 +22,11 @@ function apiRoutes(): Plugin {
       const body = chunks.length ? Buffer.concat(chunks) : undefined;
       const headers = new Headers();
       for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
-      const response: Response = await handler(new Request(url, { method: req.method, headers, body }));
+      const response: Response = await handler(new Request(url, { method: req.method, headers, body, redirect: 'manual' }));
       res.statusCode = response.status;
-      response.headers.forEach((v, k) => res.setHeader(k, v));
+      response.headers.forEach((v, k) => k !== 'set-cookie' && res.setHeader(k, v));
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) res.setHeader('set-cookie', cookies);
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (err) {
       server.ssrFixStacktrace(err as Error);
