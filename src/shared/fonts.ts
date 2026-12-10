@@ -1,4 +1,4 @@
-import type { FontPair } from './types';
+import type { FontPair } from './types.js';
 
 export const FONTS: Record<FontPair, { label: string; display: string; body: string; google: string; upper?: boolean; stretch?: string; weight: number }> = {
   moderna: {

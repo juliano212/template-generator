@@ -1,5 +1,5 @@
-import { getSession } from '../server/auth';
-import { json } from '../server/http';
+import { getSession } from '../server/auth.js';
+import { json } from '../server/http.js';
 
 // Download do .zip final, sem marca d'água. A ordem das verificações importa:
 // 1. sessão válida (login com Google)                    -> senão 401

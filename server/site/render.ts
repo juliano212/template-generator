@@ -1,10 +1,10 @@
-import { FONTS } from '../../src/shared/fonts';
-import { icon } from '../../src/shared/icons';
-import { SECTION_ORDER } from '../../src/shared/presets';
-import type { Item, SiteConfig } from '../../src/shared/types';
-import { esc, luminance, slugify, whatsappLink } from '../../src/shared/util';
-import { SITE_CSS } from './siteStyles';
-import { SITE_JS } from './siteScript';
+import { FONTS } from '../../src/shared/fonts.js';
+import { icon } from '../../src/shared/icons.js';
+import { SECTION_ORDER } from '../../src/shared/presets.js';
+import type { Item, SiteConfig } from '../../src/shared/types.js';
+import { esc, luminance, slugify, whatsappLink } from '../../src/shared/util.js';
+import { SITE_CSS } from './siteStyles.js';
+import { SITE_JS } from './siteScript.js';
 
 const initials = (name: string) =>
   name

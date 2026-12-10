@@ -1,4 +1,4 @@
-import { BadRequest } from './validate';
+import { BadRequest } from './validate.js';
 
 export const NO_STORE = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 

@@ -1,11 +1,11 @@
 import './app.css';
-import { FONTS } from './shared/fonts';
-import { icon, ICON_NAMES } from './shared/icons';
-import { formatPrice, PLANS, REFUND_DAYS } from './shared/plans';
-import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './shared/presets';
-import { TUTORIAL_TIPS, tutorialSteps } from './shared/tutorial';
-import type { NicheId, SectionId, SiteConfig } from './shared/types';
-import { esc, slugify } from './shared/util';
+import { FONTS } from './shared/fonts.js';
+import { icon, ICON_NAMES } from './shared/icons.js';
+import { formatPrice, PLANS, REFUND_DAYS } from './shared/plans.js';
+import { NICHES, preset, REVIEW_PLACEHOLDER, SECTION_ORDER } from './shared/presets.js';
+import { TUTORIAL_TIPS, tutorialSteps } from './shared/tutorial.js';
+import type { NicheId, SectionId, SiteConfig } from './shared/types.js';
+import { esc, slugify } from './shared/util.js';
 
 const STORAGE_KEY = 'gerador-sites:projeto';
 

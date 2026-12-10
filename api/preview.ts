@@ -1,6 +1,6 @@
-import { renderSite } from '../server/site/render';
-import { handleError, NO_STORE, readJson } from '../server/http';
-import { normalizeConfig } from '../server/validate';
+import { renderSite } from '../server/site/render.js';
+import { handleError, NO_STORE, readJson } from '../server/http.js';
+import { normalizeConfig } from '../server/validate.js';
 
 // Prévia montada no servidor, sempre com marca d'água.
 // As imagens chegam como marcadores (__img_N__) e o navegador troca pelas fotos locais,

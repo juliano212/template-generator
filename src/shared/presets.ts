@@ -1,4 +1,4 @@
-import type { NicheId, Section, SectionId, SiteConfig } from './types';
+import type { NicheId, Section, SectionId, SiteConfig } from './types.js';
 
 const s = (p: Partial<Section> & { items?: Section['items'] }): Section => ({
   enabled: true,

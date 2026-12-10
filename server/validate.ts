@@ -1,7 +1,7 @@
-import { FONTS } from '../src/shared/fonts';
-import { ICON_NAMES } from '../src/shared/icons';
-import { NICHES, preset, SECTION_ORDER } from '../src/shared/presets';
-import type { FontPair, Item, NicheId, SiteConfig } from '../src/shared/types';
+import { FONTS } from '../src/shared/fonts.js';
+import { ICON_NAMES } from '../src/shared/icons.js';
+import { NICHES, preset, SECTION_ORDER } from '../src/shared/presets.js';
+import type { FontPair, Item, NicheId, SiteConfig } from '../src/shared/types.js';
 
 // Tudo que vem do navegador é tratado como não confiável: só passam campos conhecidos,
 // com tipo e tamanho checados. Cores entram no CSS, então só hex de 6 dígitos.

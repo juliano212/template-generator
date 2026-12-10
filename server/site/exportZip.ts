@@ -1,8 +1,8 @@
 import JSZip from 'jszip';
-import { tutorialHtml } from '../../src/shared/tutorial';
-import type { SiteConfig } from '../../src/shared/types';
-import { slugify } from '../../src/shared/util';
-import { renderSite } from './render';
+import { tutorialHtml } from '../../src/shared/tutorial.js';
+import type { SiteConfig } from '../../src/shared/types.js';
+import { slugify } from '../../src/shared/util.js';
+import { renderSite } from './render.js';
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif' };
 

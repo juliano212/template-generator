@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAttachProject, canDownload, canEdit, isActive, nicheChangeAllowed, refundEligible, type Pass, type Project } from '../src/shared/plans';
+import { canAttachProject, canDownload, canEdit, isActive, nicheChangeAllowed, refundEligible, type Pass, type Project } from '../src/shared/plans.js';
 
 const day = 24 * 60 * 60 * 1000;
 const paidAt = new Date('2026-01-01T12:00:00Z');

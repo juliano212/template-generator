@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { POST as download } from '../api/download';
-import { POST as preview } from '../api/preview';
-import { preset } from '../src/shared/presets';
+import { POST as download } from '../api/download.js';
+import { POST as preview } from '../api/preview.js';
+import { preset } from '../src/shared/presets.js';
 
 const req = (path: string, body: unknown) =>
   new Request(`http://localhost${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
