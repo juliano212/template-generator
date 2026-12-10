@@ -284,7 +284,7 @@ ${body}
 ${wa ? `<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">${icon('whatsapp', 28)}</a>` : ''}
 <div class="lightbox" hidden><button aria-label="Fechar">${icon('close')}</button><img alt=""></div>
 ${opt.watermark ? watermarkHtml(opt.watermark) : ''}
-${opt.preview ? `<script>${SITE_JS}</script>` : '<script src="script.js" defer></script>'}
+${opt.preview ? `<script>${SITE_JS}</script><script>${PREVIEW_LINKS_JS}</script>` : '<script src="script.js" defer></script>'}
 </body>
 </html>`;
 
@@ -295,6 +295,16 @@ export type { Item };
 export { esc, slugify };
 
 /** Marca d'água da prévia: um padrão diagonal por cima de tudo e uma faixa fixa embaixo. */
+/* Dentro da prévia (iframe srcdoc), um link "#secao" abriria o gerador de novo
+   dentro do quadro. Aqui os links internos só rolam a página e os externos
+   abrem em nova aba. */
+const PREVIEW_LINKS_JS = `document.addEventListener('click',function(e){
+var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+var h=a.getAttribute('href');e.preventDefault();
+if(h.charAt(0)==='#'){var el=h.length>1&&document.getElementById(h.slice(1));
+if(el)el.scrollIntoView({behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});return}
+window.open(a.href,'_blank','noopener')},true);`;
+
 function watermarkHtml(text: string): string {
   const t = esc(text);
   const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260"><text x="50%" y="50%" fill="rgba(255,255,255,0.13)" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" transform="rotate(-24 210 130)">${t}</text></svg>`;
